@@ -1,1212 +1,537 @@
-# AIE322 Advanced Machine Learning Project — Complete Technical Blueprint & GitHub Project Plan
+# AIE322 Advanced Machine Learning Project — Integrated Technical Blueprint & GitHub Project Plan
 
 ---
 
-## 1. Executive Project Overview
+## 1. Project Overview
 
-This blueprint defines a complete, end-to-end engineering and project management plan for the **AIE322 Advanced Machine Learning** project (**Gridworld Game**), tailored for a **two-student team** implementing all reinforcement learning (RL) algorithms from scratch in Python.
+This document is the authoritative, implementation-ready project plan for the **AIE322 Advanced Machine Learning** project: a custom **Gridworld Reinforcement Learning Environment** built from scratch in Python by a **two-student team**.
 
-### Core Technical Direction
-- **Environment:** A custom **6x6 deterministic Gridworld** (with an optional stochastic-slip mode for robustness testing and discussion) featuring a fixed Start cell `S`, fixed Goal cell `G`, impassable Obstacles `X`, and **2 single-use collectible rewards `C0`, `C1`**.
-- **Markovian State Design:** Because collectibles disappear after pickup, the agent's `(row, col)` position alone is **non-Markovian**. We encode the state as `(row, col, collected_mask)` mapped to discrete integer IDs `0..143` ($6 \times 6 \times 2^2 = 144$ states), keeping the state space exact for Dynamic Programming and tabular Q-Learning while remaining compact for REINFORCE.
-- **Three From-Scratch RL Algorithms:**
-  1. **Dynamic Programming:** **Value Iteration** (using the environment's exposed transition model `P[s][a]`).
-  2. **Temporal-Difference:** **Tabular Q-Learning** (model-free, off-policy, $\epsilon$-greedy interaction).
-  3. **Policy-Based:** **REINFORCE** (Monte Carlo Policy Gradient with a lightweight 2-hidden-layer PyTorch MLP over a 14-dimensional structured binary state vector).
-- **Distinction of Authority:**
-  - *Explicitly required by the PDF:* Custom 2D game (Gridworld), obstacles + collectibles + goal, MDP formulation, diagram/flowchart, clear `reset`/`step` interface, 3 RL methods from scratch, shared environment/reward design, held-out evaluation episodes, metrics (reward, success rate, convergence, training time, variability), comparative tables/plots, 7-section written report, team contribution log, and live defense.
-  - *Found in course notebooks:* Gymnasium API (`reset`/`step` 5-tuple), `MarkovDecisionProcess` transition-dictionary `P[s][a]` verification pattern, Bellman update loops, `evaluatePolicy`/`improvePolicy` DP structure, `seaborn` value heatmaps, and seeding/train-vs-test separation.
-  - *Recommended engineering improvements:* Collectible bitmask for Markovianity, **Value Iteration** (filling the gap in Lab 6, which only provides Policy Evaluation and Policy Iteration), structured one-hot state features for REINFORCE, and multi-seed reproducible evaluation scripts.
+### Core Objective
+Design, implement, evaluate, and compare **three from-scratch Reinforcement Learning paradigms** on one shared, deterministic 6×6 Gridworld environment featuring fixed obstacles, two single-use collectible rewards, and a terminal goal:
+1. **Dynamic Programming:** **Value Iteration** (model-based planning via transition table `P`).
+2. **Temporal-Difference Learning:** **Tabular Q-Learning** (model-free, off-policy value control).
+3. **Policy-Based Learning:** **REINFORCE** (model-free Monte Carlo Policy Gradient with PyTorch).
+
+### Official Course Context & Policy Flags
+- **Course Materials Verified:** Based on inspection of the 5 AIE322 lab notebooks (`Lab1_CartPole`, `Lab2-Atari-SpaceInvaders`, `Lab4_Frozen_Lake_as_a_Markov_Decision_Process`, `Lab5_-_Bellman_Equation`, `Lab6_-_DynamicProgramming`) and `Fall 2026 AIE322 Advanced Machine Learning Project.pdf`:
+  - **Reusable Foundations:** Lab 4's `MarkovDecisionProcess` `P[s][a]` tuple format `(prob, next_state, reward, is_terminal)` and action encoding (`0: LEFT, 1: DOWN, 2: RIGHT, 3: UP`); Lab 5's Bellman backup loops; Lab 6's `sns.heatmap` visualization and `delta` convergence tracking; Lab 1/2's seeding and train-vs-test separation.
+  - **Must Be Built From Scratch:** Neither Value Iteration, Tabular Q-Learning, nor REINFORCE exists in the supplied notebooks (Lab 1 uses supervised cloning on random CartPole games; Lab 2 uses `keras-rl2` DQN; Lab 6 stops at Policy Iteration). All three target algorithms are implemented from scratch without RL agent libraries.
 
 > [!IMPORTANT]
-> **Critical Policy Discrepancy (Team Size & Submission Date):**
-> 1. **Team Size:** The official PDF (`Fall 2026 AIE322 Advanced Machine Learning Project.pdf`) explicitly states on **Page 1** and **Page 4**: *"Teams must contain five team members."* Your team currently has **two students**. **Action required before coding:** Confirm with your AIE322 instructor that a 2-student team exception is officially approved and whether rubric scope expectations remain identical.
-> 2. **PDF Date Typo:** Page 4 of the PDF lists `Project Submission Deadline: 12-Dec-2025` despite the Fall 2026 filename—confirm the exact Fall 2026 submission date with the instructor.
+> **Instructor Confirmation Required (From Official PDF):**
+> 1. **Team Size Discrepancy:** `Fall 2026 AIE322 Advanced Machine Learning Project.pdf` (Pages 1 & 4) states *"Teams must contain five team members."* Confirm in writing with your instructor that your **2-student team** exception is approved.
+> 2. **Deadline Typo:** Page 4 of the PDF lists `12-Dec-2025`—confirm the exact Fall 2026 submission date.
 
 ---
 
-## 2. Official Requirements Checklist
+## 2. Inconsistencies & Reconciliation Log (Prior Plan vs. Six Agreed Issues)
 
-Derived strictly from `Fall 2026 AIE322 Advanced Machine Learning Project.pdf` (Pages 1–5; **15 Marks Total**):
+Per project governance, all differences between the earlier draft plan in `PROJECT_PLAN.md` and the six agreed GitHub Issues are explicitly documented here rather than silently altered:
 
-| Rubric Category (Marks) | Official PDF Requirement | Implementation / Deliverable | Completion Evidence | Satisfying Module / Report Section | Validation / Test Method | Owner |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Design the Game Environment (3 pts)** | **1.1** Choose/design simple 2D game (Gridworld) in Python | Custom 2D Gridworld with Pygame/Matplotlib rendering | Runnable `GridworldEnv` + visual grid map | `src/env/gridworld.py`; Report §1 | Unit test grid creation & visual frame render | Member 1 |
-| | **1.2** Specify RL problem: states, actions, transitions, rewards, terminal conditions, assumptions | Formal MDP specification $(S, A, P, R, \gamma)$ | Written MDP spec + `P[s][a]` table | `docs/mdp_spec.md`; Report §2 | Verify `sum(P) == 1.0` for all `(s, a)` | Both (M1 lead) |
-| | **1.3** Include Obstacles, Rewards (collectibles), and Goals | Fixed obstacles `X`, 2 collectibles `C0/C1`, Goal `G` | Environment config & transition tests | `src/env/gridworld.py`; Report §2 | Unit tests for obstacle block, coin pickup, goal end | Member 1 |
-| | **1.4** State-transition diagram/grid map + pseudocode or flowchart for env logic | Grid layout diagram, state-transition graph, step pseudocode | Exported diagrams in `docs/figures/` | `docs/figures/`; Report §1 & §2 | Peer review diagram vs `step()` code | Member 1 |
-| **2. Implement Environment & Agents (3 pts)** | **2.1.a** Working env + clear `reset`, `step` (next state, reward), termination interface | `reset()`, `step(action)`, `get_state()`, `is_terminal()`, `render()` | Passing env unit test suite | `src/env/gridworld.py`; `tests/test_env.py` | Automated tests on boundaries, reset, truncation | Member 1 |
-| | **2.2.a** Dynamic Programming from scratch (Value Iteration or Policy Iteration) | Value Iteration solver using `env.P` | Converged $V^*$ & $\pi^*$, DP tests | `src/agents/value_iteration.py`; Report §3 | Verify optimal return matches shortest-path ground truth | Member 1 |
-| | **2.2.b** Temporal-Difference from scratch (Q-Learning or SARSA) | Tabular Q-Learning agent with $\epsilon$-greedy | Learned Q-table, training logs, tests | `src/agents/q_learning.py`; Report §3 | Verify Q-table updates & high eval success rate | Member 2 |
-| | **2.2.c** Policy-Based from scratch (Policy Gradient variant) | REINFORCE with PyTorch MLP + `Categorical` | Trained policy weights, training logs | `src/agents/reinforce.py`; Report §3 | Verify gradient step decreases loss & policy improves | Member 2 |
-| | **2.3** Same game, reward design, comparable conditions; state method differences | Unified config + explicit DP vs model-free notes | Shared `configs/default.yaml` | `configs/default.yaml`; Report §4 | Config hash logged in every experiment output | Both |
-| | **2.4** Readable modular code + comments on env, updates, train/eval | Clean package structure + docstrings & inline comments | Modular `src/` files + `README.md` | All `src/*.py`; `README.md` | Code review + `pytest` pass | Both |
-| | **2.5** Visualization showing game and/or learned agent behavior | Gridworld render + value heatmap + policy arrows + episode GIF/Pygame demo | Saved PNGs + interactive/replay demo | `src/viz/plots.py`, `src/viz/renderer.py` | Visual inspection of generated figures & replay | Both (M1 env/DP, M2 curves) |
-| **3. Agent Evaluation (2 pts)** | **3.1** Evaluate on multiple held-out episodes (not used for selection) under identical setup | Separate evaluation runner with fixed eval seeds | `results/eval_per_seed.csv` & `results/comparison_summary.csv` | `src/eval/evaluate.py`; Report §5 | Confirm eval seeds disjoint from training seeds | Both (M2 lead) |
-| | **3.2** Report avg total reward, success rate, convergence curve, training time/efficiency | Learning curves, eval metrics, wall-clock & env-step/sweep counts | Metrics JSON + convergence plots | `src/eval/metrics.py`; Report §5 | Re-run `evaluate.py` & verify table matches JSON | Member 2 |
-| | **3.3** Repeated runs / stated episode count + variability (std dev / range) | 5 independent random seeds x 100 eval episodes | Mean ± SD across seeds | `scripts/run_experiments.py`; Report §5 | Check JSON logs contain all 5 seed entries | Both |
-| | **3.4** Compare methods via tables & plots; justify best method | Comparison table, bar/box plots, learning curves | Report tables & figures | `src/viz/plots.py`; Report §5 | Cross-check numeric claims against raw JSON | Both |
-| | **3.5** Discuss limitations, challenges, impact of reward/state/hyperparameters | Analytical ablation/sensitivity & discussion | Sensitivity notes + qualitative analysis | Report §5 & §6 | Instructor/peer review against results | Both |
-| **4. Written Report (2 pts)** | **4.1–4.7** Single professional report with labeled figures/tables & exact 7 sections | PDF/Markdown report covering Sections 1–7 | Compiled `report/AIE322_Report.pdf` | `report/` | Rubric checklist audit prior to submission | Both |
-| **5. Team Contribution (2 pts)** | **5.1–5.3** *(Flagged: 5-member rule vs 2 members)* Contribution log + evidence + defense | Contribution log linking commits, PRs, modules, plots, report sections | `docs/CONTRIBUTION_LOG.md` + Git history | `docs/CONTRIBUTION_LOG.md`; Report §7 | Verify every file/figure has clear ownership & both understand all parts | Both |
-| **6. Discussion (3 pts)** | Live presentation, individual questioning, & analytical depth of design/trade-off discussion | Slide deck + live/recorded demo + deep discussion of MDP/DP/TD/PG | Presentation slides + Q&A readiness | `docs/presentation_slides.pdf` + Report §5–6 | Mock Q&A cross-testing between Member 1 & Member 2 | Both |
+| Aspect | Earlier Draft Plan | Agreed Six GitHub Issues (Authoritative) | Resolution in This Updated Plan |
+| :--- | :--- | :--- | :--- |
+| **Issue Count & Ownership** | 17 issues across 5 milestones (`M1`–`M5`), with multiple issues assigned to `"Both"` | **6 issues (`#1`–`#6`)** across **3 milestones**, each with **one sole assignee** | Adopted the exact **6 issues**, **3 milestones**, and **sole-assignee rule**. |
+| **Obstacle Count Typo** | Prose stated `8 impassable wall cells` while listing 9 coordinates | Explicitly states **9 obstacles** matching the canonical 6×6 map | Fixed to **9 obstacles**: `(0,3), (1,1), (1,3), (2,1), (3,2), (3,3), (4,3), (4,5), (5,1)`. |
+| **Environment API Names** | `render(mode=...)` and `get_transition_model()` | `render()`, `encode_state(state)`, `decode_state(state_id)`, `build_transition_model()` | Adopted exact Issue #1 method signatures. |
+| **REINFORCE Network Output** | `Linear(64, 4) -> Softmax` | `Linear(4) -> Action Logits` passed to `Categorical(logits=...)` | Adopted **logits + `Categorical`** (more numerically stable). |
+| **Evaluation & Results Paths** | `src/eval/`, `scripts/run_experiments.py`, `results/comparison_summary.csv` | `src/evaluation/`, `src/experiments/run_experiments.py`, `results/metrics.csv`, `results/metrics.json`, `results/figures/` | Adopted exact Issue #6 paths. |
+| **Visualization Ownership** | Split between Member 1 (`renderer.py`, heatmaps) & Member 2 (curves) | **Solely Member 2** under Issue #6 (all curves, heatmaps, policy arrows, comparative plots) | Assigned all evaluation and plotting deliverables to **Member 2** (Issue #6). |
+| **Documentation Paths** | `report/AIE322_Report.md/.pdf`, `docs/CONTRIBUTION_LOG.md`, `docs/presentation_slides.pdf` | `report/report.md`, `report/report.pdf`, `presentation/`, `docs/contribution_log.md` | Adopted exact Issue #3 paths. |
+| **Report Section Structure** | Used PDF Page 3's 7 titles (combining eval+results in §5, conclusion+references in §6, contribution table in §7) | Issue #3 specifies: 1. Intro & Problem Def, 2. Env & MDP, 3. Algorithms & Math, 4. Implementation Details, 5. Experimental Setup & Eval Metrics, 6. Results & Comparative Analysis, 7. Conclusion & Future Work | Retained Issue #3's exact 7 sections **and** flagged that §7 + `docs/contribution_log.md` must also include **Limitations, References, and the Team Contribution Table** to satisfy the official PDF rubric (Page 3). |
+| **Reward Overlap Convention** | Clarified `+1.9` (`+2.0 - 0.1`) on collectible and `+10.0` flat on goal | Lists Goal `+10`, Collectible `+2`, Normal `-0.1`, Collision `-0.5` | Kept Issue #1 values and flagged as a Day-1 spec item in `docs/mdp_spec.md` whether `+10`/`+2` replace `-0.1` or add to `-0.1`. |
+| **Deterministic Eval Note** | Treated 100 eval episodes generically | Explicitly warns not to present identical deterministic rollouts as independent samples; report variance across training seeds | Integrated Issue #6's statistical note directly into §6 and §9. |
 
 ---
 
-## 3. Course Material Reusability Analysis
+## 3. Team Structure and Ownership
 
-Every supplied notebook was inspected cell-by-cell. Below is the exact technical reusability audit:
+The team consists of **exactly two members**. Every GitHub Issue has **one sole assignee** (zero shared issue ownership):
 
-| Source File | Relevant Content | Reusable Code/Logic | Required Modifications | Project Component |
-| :--- | :--- | :--- | :--- | :--- |
-| `AIE322_Lab4_Frozen_Lake_as_a_Markov_Decision_Process.ipynb` | Finite MDP formalization, episodic tasks, discrete state/action indexing, `P[s][a]` transition tuples `(prob, next_state, reward, is_terminal)` | `MarkovDecisionProcess` class & `__verify()` probability-sum sanity checks (Cell 24) | Generalize from 16 states to 144 `(row, col, mask)` states; support negative collision/step penalties & collectible rewards | `src/env/gridworld.py` (`build_transition_model()`) & `tests/test_env.py` |
-| `AIE322-Lab5_-_Bellman_Equation.ipynb` | Deterministic vs stochastic Bellman optimality equations, `gamma` discounting, iterative backup structure | Nested `(state, action, next_state)` summation pattern in `bellman_eqn()` (Cell 9) | Replace hardcoded 4-state toy `reward()`/`transition_prob()` with `env.P[s][a]`; compute $V(s)$ with `delta` tolerance & terminal masking | `src/agents/value_iteration.py` |
-| `AIE322-Lab6_-_DynamicProgramming.ipynb` | Iterative Policy Evaluation, Policy Improvement, Policy Iteration, value heatmaps, norm convergence tracking | `improvePolicy()` Q-value extraction (`qvaluesMatrix`, Cell 38), `grid_print()` `sns.heatmap` (Cell 28), `convergenceTrack` norm plot | Adapt into **Value Iteration** (Lab 6 lacks VI); add `(1 - is_terminal)` guard so terminal states do not bootstrap; add policy arrow overlay | `src/agents/value_iteration.py` & `src/viz/plots.py` |
-| `AIE322_Lab1_CartPole_.ipynb` | Gymnasium `reset(seed=...)` & 5-tuple `step()`, reproducible RNG seeding (`random`, `np`, `tf`), evaluation loop structure | Seeding boilerplate (Cell 4) and multi-episode test loop & summary printout (Cell 8) | **Do NOT use** the network/training logic—Lab 1 uses supervised cloning on random games (`score >= 50`), **not** REINFORCE | `src/utils/seeding.py` & `src/eval/evaluate.py` |
-| `AIE322-Lab2-Atari-SpaceInvaders.ipynb` | Train (`render_mode=None`) vs Eval (`render_mode="human"`) separation, API adapter wrapper, saving/reloading trained weights | `KerasRLEnv`-style clean wrapper concept (Cell 12) & save/reload verification workflow (Cells 21, 23) | **Exclude** `keras-rl2`, `DQNAgent`, `SequentialMemory`, `Conv2D`, `Permute`, and `TF_USE_LEGACY_KERAS` hacks | `src/viz/renderer.py` & model checkpointing |
-
-### Per-Notebook Critical Findings
-
-1. **`AIE322_Lab4_Frozen_Lake_as_a_Markov_Decision_Process.ipynb`**
-   - *Verified content:* Uses `gymnasium` `FrozenLake-v1` (`Discrete(16)` states, `Discrete(4)` actions: `0: LEFT, 1: DOWN, 2: RIGHT, 3: UP`). Defines `MarkovDecisionProcess(num_states, num_actions, dynamics_fn)` with `__verify()` ensuring `len(self.P) == num_states`, `len(self.P[s]) == num_actions`, and `0.99 < sum(t[0] for t in transitions) <= 1`.
-   - *Irrelevant/Flaws:* FrozenLake lacks collectibles, step penalties, and wall-bump penalties. Also note a notebook artifact: Cell 25 specifies `is_slippery=False` in code while its saved cell output shows `0.333333...` probabilities from an earlier `is_slippery=True` run.
-   - *Missing:* Custom Gridworld dynamics with bitmask state encoding.
-
-2. **`AIE322-Lab5_-_Bellman_Equation.ipynb`**
-   - *Verified content:* Explains Bellman optimality equation in deterministic and stochastic MDPs. Implements `bellman_eqn(value, gamma)` on a hardcoded 4-state, 2-action MDP (`np.zeros((4, 2))`, `gamma = 0.9`, 5 fixed iterations).
-   - *Irrelevant/Flaws:* Calls `plt.show()` inside every iteration, uses fixed 5 iterations without convergence tolerance `delta`, and does not handle terminal states.
-   - *Missing:* Real Gridworld transition table integration and optimal policy extraction.
-
-3. **`AIE322-Lab6_-_DynamicProgramming.ipynb`**
-   - *Verified content:* Implements **Iterative Policy Evaluation** (`evaluatePolicy`) and **Policy Iteration** (`improvePolicy` + `np.allclose(currentPolicy, improvedPolicy)` convergence check in Cell 41). Plots 4x4 `sns.heatmap` and L2-norm convergence (`grid_print`).
-   - *Important verification:* **Value Iteration is NOT present in Lab 6** (only Policy Evaluation and Policy Iteration). Also, Lab 6 relies on FrozenLake terminal states having zero-reward self-loops (`[(1.0, s, 0, True)]`), so it omits an explicit `if is_terminal` guard when multiplying `discountRate * V[nextState]`. In our custom Gridworld, we **must** multiply `gamma * V[next_state]` by `0.0` when `is_terminal` is `True`.
-   - *Dependencies:* `numpy`, `matplotlib`, `seaborn` (reusable); `gymnasium` FrozenLake (replace with custom Gridworld).
-
-4. **`AIE322_Lab1_CartPole_.ipynb`**
-   - *Verified content:* Uses `gymnasium` (`CartPole-v1`) and `tensorflow.keras`. Sets `SEED = 42` across `random`, `np.random`, `tf.random`, and `env.reset(seed=SEED)`.
-   - *CRITICAL DISTINCTION:* **This notebook does NOT implement REINFORCE or any Policy Gradient algorithm.** `initial_population()` plays 10,000 random episodes, filters trajectories with `score >= 50`, and trains a 5-layer supervised classifier (`Dense(128->256->512->256->128->2)` with `Dropout(0.2)`) via `categorical_crossentropy`. Reusing this architecture or training loop for Gridworld would be technically incorrect and massively overparameterized (~330k parameters for a tiny discrete grid).
-
-5. **`AIE322-Lab2-Atari-SpaceInvaders.ipynb`**
-   - *Verified content:* Implements a Dueling CNN **DQN** on `ALE/SpaceInvaders-v5` using `keras-rl2` (`DQNAgent`), `tf-keras`, and `os.environ["TF_USE_LEGACY_KERAS"] = "1"` with a `clone_model` monkey-patch.
-   - *CRITICAL DISTINCTION:* `keras-rl2` DQN is a ready-made Deep Q-Network library—**not** from-scratch Tabular Q-Learning and **not** REINFORCE. All CNN layers, `SequentialMemory`, `ale_py`, and `TF_USE_LEGACY_KERAS` dependencies must be excluded to prevent major environment breakage. Only its train-headless / test-visual pattern and checkpoint save/reload check are worth carrying over.
+| Team Member | Solely Assigned Issues | Owned Components & Deliverables |
+| :--- | :--- | :--- |
+| **Member 1** | **Issue #1** (`[Environment]`), **Issue #2** (`[Dynamic Programming]`), **Issue #3** (`[Integration]`) | `src/env/gridworld.py`, `tests/test_env.py`, `docs/mdp_spec.md`, `src/agents/value_iteration.py`, `tests/test_value_iteration.py`, `README.md`, `report/report.md`, `report/report.pdf`, `presentation/`, `docs/contribution_log.md` |
+| **Member 2** | **Issue #4** (`[Q-Learning]`), **Issue #5** (`[REINFORCE]`), **Issue #6** (`[Evaluation]`) | `src/agents/q_learning.py`, `tests/test_q_learning.py`, `src/agents/reinforce.py`, `tests/test_reinforce.py`, `src/evaluation/`, `src/experiments/run_experiments.py`, `results/metrics.csv`, `results/metrics.json`, `results/figures/` |
 
 > [!NOTE]
-> **What is completely missing from all 5 notebooks:** Tabular **Q-Learning**, **Value Iteration**, and **REINFORCE** (Policy Gradient) are not implemented anywhere in the course labs and must be designed and written completely from scratch by your team.
+> Even though each issue has a single sole assignee responsible for delivery, **both students must understand all components** for individual questioning during the final defense (PDF Rubric Section 5.3 & Discussion).
 
----
-
-## 4. Recommended Gridworld Design
-
-### Grid Dimensions & Map Recommendation
-- **Recommended Grid:** **6x6 single canonical map** (36 spatial cells).
-  - *Why 6x6 instead of 4x4 or 10x10?* A 4x4 grid (like FrozenLake) is too small—a random policy solves it frequently, masking differences between Value Iteration, Q-Learning, and REINFORCE. A 10x10 grid with collectibles ($100 \times 4 = 400$ states) slows tabular Q-learning and causes sparse-reward variance in vanilla REINFORCE. **6x6** gives non-trivial corridors, detours for collectibles, and fast CPU training.
-- **Single Primary Map + Optional Generalization Check:** Use **one fixed canonical 6x6 map** for all primary comparisons (satisfying *"Use the same game, reward design, and comparable training conditions"*). Optionally include a second 6x6 layout in Discussion/Testing only to verify there is no map-specific overfitting.
-
-### Canonical 6x6 Layout (`0`-indexed `(row, col)`)
-
-```text
-Col:   0   1   2   3   4   5
-Row 0: S   .   .   X   .   C1
-Row 1: .   X   .   X   .   .
-Row 2: .   X   .   .   .   .
-Row 3: .   .   X   X   .   .
-Row 4: .   .   .   X   .   X
-Row 5: C0  X   .   .   .   G
-```
-
-- **Start `S`:** `(0, 0)`
-- **Goal `G`:** `(5, 5)` (terminal state)
-- **Fixed Obstacles `X` (8 impassable wall cells):** `(0, 3), (1, 1), (1, 3), (2, 1), (3, 2), (3, 3), (4, 3), (4, 5), (5, 1)` *(verify final 8–9 walls in Issue #3 with BFS connectivity check)*
-- **Collectibles `C0, C1` (2 single-use positive rewards):**
-  - `C0` at `(5, 0)` (bottom-left detour)
-  - `C1` at `(0, 5)` (top-right detour)
-- **Pathability Design:** Every free cell is reachable from `(0, 0)`, and agents must trade off a short 0-coin path (~10 steps) against slightly longer coin-gathering paths (1-coin or 2-coin routes) that yield higher cumulative discounted return under $\gamma = 0.99$.
-
-### Reward Design (No Artificial Shaping)
-- **Goal reached (`G`):** `+10.0` (terminates episode).
-- **Collectible picked up (first visit to `C0` or `C1`):** `+2.0` (plus `-0.1` step cost = `+1.9` net; bit flips `0 -> 1` so it cannot be farmed repeatedly).
-- **Obstacle / Wall or Out-of-Bounds Collision:** `-0.5` total for the step (agent remains in its current cell).
-- **Normal Step:** `-0.1` (encourages shortest paths and discourages wandering).
-- **Why no distance-based shaping?** Adding Manhattan-distance potential shaping makes the shortest path trivially greedy and hides differences between planning (DP), value propagation (Q-Learning), and trajectory credit assignment (REINFORCE). Keeping rewards purely event-based (`step`, `collision`, `collectible`, `goal`) is scientifically fair.
-
-### Transition Model: Deterministic Primary + Optional Stochastic Mode
-- **Primary Mode (Default):** **Deterministic** ($p = 1.0$ for the intended direction, or staying in place on wall/boundary collision).
-  - *Advantages:* Clean baseline convergence across all three methods; eliminates stochastic variance confounding REINFORCE's high policy-gradient variance.
-- **Optional Stochastic Extension (`slip_prob = 0.0` default, configurable to `0.1` or `0.2`):** With probability $1 - \epsilon_{\text{slip}}$ the agent moves in the intended direction; with $\epsilon_{\text{slip}}/2$ each, it slips perpendicular left/right.
-  - *Disadvantage of making stochastic the default:* Harder to debug initial Q-Learning/REINFORCE correctness; best saved as an ablation in Discussion if time permits.
-
-### Environment Interface Specification
-Matches the Gymnasium philosophy from Labs 1, 2, and 4 while exposing `P` for DP:
-- `reset(seed: int | None = None) -> tuple[int, dict]`: Resets agent to `(0, 0)`, collectible mask to `0`, step counter to `0`, returns `(state_id, info)`.
-- `step(action: int) -> tuple[int, float, bool, bool, dict]`: Executes `action` $\in \{0, 1, 2, 3\}$; returns `(next_state, reward, terminated, truncated, info)`.
-- `get_state() -> int`: Returns current integer state ID $s \in \{0, \dots, 143\}$.
-- `is_terminal(state: int | None = None) -> bool`: Returns `True` iff agent is on Goal `G` (truncation at `max_steps=60` sets `truncated=True`, not `terminated=True`).
-- `render(mode: str = "ansi" | "rgb_array" | "human")`: Text ASCII render (`ansi`), Matplotlib/NumPy frame (`rgb_array`), or Pygame live window (`human`).
-- `get_transition_model() -> dict[int, dict[int, list[tuple[float, int, float, bool]]]]`: Exposes `P[s][a]` in the exact `MarkovDecisionProcess` 4-tuple format from Lab 4: `(prob, next_state, reward, is_terminal)`.
-
----
-
-## 5. Detailed MDP Specification
-
-Formally, the Gridworld is a finite episodic Markov Decision Process $\mathcal{M} = (\mathcal{S}, \mathcal{A}, P, R, \gamma)$:
-
-1. **State Space $\mathcal{S}$:**
-   - Each Markov state is a tuple $(r, c, m)$ where:
-     - $r \in \{0, \dots, H-1\}$ is the agent's row ($H = 6$),
-     - $c \in \{0, \dots, W-1\}$ is the agent's column ($W = 6$),
-     - $m \in \{0, \dots, 2^K - 1\}$ is a $K$-bit bitmask encoding which collectibles have already been collected ($K = 2 \Rightarrow m \in \{0, 1, 2, 3\}$).
-   - **Bijective State Indexing:**
-     $$s = (r \cdot W + c) \cdot 2^K + m \quad \in \{0, \dots, 143\}$$
-   - **Markov Property Proof:** At time $t$, the probability and reward of transitioning to $s_{t+1}$ given action $a_t$ depend **only** on $(r_t, c_t, m_t)$ and $a_t$: whether a collectible at $(r', c')$ still yields `+2.0` is fully captured in bit $i$ of $m_t$, requiring zero trajectory history.
-
-2. **Action Space $\mathcal{A}$:**
-   - $\mathcal{A} = \{0: \text{LEFT } (0, -1),\ 1: \text{DOWN } (+1, 0),\ 2: \text{RIGHT } (0, +1),\ 3: \text{UP } (-1, 0)\}$ (matching Lab 4 & Lab 6's exact action encoding).
-
-3. **Transition Dynamics $P(s' \mid s, a)$:**
-   - Let $(r, c, m)$ be decoded from $s$, and let $(\Delta r, \Delta c)$ be the delta for action $a$.
-   - Candidate cell $(r_{\text{cand}}, c_{\text{cand}}) = (r + \Delta r, c + \Delta c)$.
-   - **Collision rule:** If $r_{\text{cand}} \notin [0, H-1]$ or $c_{\text{cand}} \notin [0, W-1]$ or $(r_{\text{cand}}, c_{\text{cand}}) \in \mathcal{X}$ (obstacles), then $(r', c') = (r, c)$ (agent stays put) and `collided = True`.
-   - **Movement rule:** Otherwise $(r', c') = (r_{\text{cand}}, c_{\text{cand}})$ and `collided = False`.
-   - **Collectible mask update:** If $(r', c') = \text{collectible}_i$ and bit $i$ of $m$ is `0`, then $m' = m \mid (1 \ll i)$ and `collected_now = True`; else $m' = m$ and `collected_now = False`.
-   - In deterministic mode, $P(s' \mid s, a) = 1.0$ for $s' = \text{encode}(r', c', m')$. For any terminal state $s$ where $(r, c) = G$, $P(s \mid s, a) = 1.0$ with $r = 0.0$ and `is_terminal = True`.
-
-4. **Reward Function $R(s, a, s')$:**
-   $$R(s, a, s') = \begin{cases} 0.0 & \text{if } (r, c) = G \text{ (already terminal)} \\ -0.5 & \text{if collided} \\ +10.0 & \text{if } (r', c') = G \\ +1.9 & \text{if collected\_now } (+2.0 - 0.1) \\ -0.1 & \text{otherwise} \end{cases}$$
-
-5. **Discount Factor & Termination:**
-   - $\gamma = 0.99$ (chosen so multi-coin paths retain high discounted value and strictly beat 0-coin paths; e.g., at $\gamma=0.90$, $0.90^{24} \cdot 10 = 0.798 < 0.90^{10} \cdot 10 = 3.49$, which would incentivize skipping coins).
-   - **Termination:** `terminated = True` iff $(r', c') = G$.
-   - **Truncation:** `truncated = True` iff `step_count >= max_steps` (`max_steps = 60`).
-
----
-
-## 6. Three Algorithm Implementation Plans
-
-### A. Dynamic Programming — Value Iteration
-
-- **Why Value Iteration over Policy Iteration:** Lab 6 implements Policy Evaluation and Policy Iteration. Implementing **Value Iteration** fills the exact gap left by Lab 6, eliminates the nested inner policy-evaluation loop, guarantees $\gamma$-contraction convergence to $V^*$ in a single Bellman optimality sweep, and aligns directly with Lab 5's Bellman optimality backup.
-- **Required Env Info:** Full tabular model `P = env.get_transition_model()`, `num_states = 144`, `num_actions = 4`.
-- **Mathematical Equations:**
-  - **Bellman Optimality Update (sweep $k \to k+1$):**
-    $$V_{k+1}(s) = \max_{a \in \mathcal{A}} \sum_{s'} P(s' \mid s, a) \left[ R(s, a, s') + \gamma \cdot \mathbb{I}(\neg \text{terminal}(s')) \cdot V_k(s') \right]$$
-  - **Convergence Criterion:** Stop when $\max_{s \in \mathcal{S}} |V_{k+1}(s) - V_k(s)| < \theta$ ($\theta = 10^{-6}$).
-  - **Greedy Policy Extraction:**
-    $$Q^*(s, a) = \sum_{s'} P(s' \mid s, a) \left[ R(s, a, s') + \gamma \cdot \mathbb{I}(\neg \text{terminal}(s')) \cdot V^*(s') \right], \qquad \pi^*(s) = \arg\max_{a \in \mathcal{A}} Q^*(s, a)$$
-- **Pseudocode:**
-  ```text
-  Initialize V[s] = 0 for all s in S
-  For k = 1 to max_iterations:
-      V_next = zeros(num_states)
-      For each s in S:
-          If env.is_terminal(s): continue
-          q_values = []
-          For each a in A:
-              q_sa = sum(prob * (r + gamma * (0 if term else V[s_next]))
-                         for (prob, s_next, r, term) in P[s][a])
-              q_values.append(q_sa)
-          V_next[s] = max(q_values)
-      delta = max(|V_next - V|)
-      V = V_next
-      If delta < theta: break
-  Extract Q[s, a] and greedy policy pi[s] = argmax_a Q[s, a]
-  ```
-- **Module & Functions (`src/agents/value_iteration.py`):**
-  - `ValueIterationAgent`: `solve(P, gamma, theta, max_iterations) -> dict`, `select_action(state) -> int`, `save(path)`, `load(path)`.
-- **Testing Strategy:** Verify on a tiny 3x3 deterministic grid with hand-computed $V^*(S)$ and shortest path; confirm `delta < theta` and `V[terminal] == 0.0`.
-- **Pitfalls:** Forgetting `(1 - is_terminal)` causes terminal states to accumulate incorrect value if a self-loop has nonzero reward; tie-breaking in `argmax` should be deterministic.
-
-### B. Temporal-Difference — Tabular Q-Learning
-
-- **Why Q-Learning:** Off-policy model-free TD control; directly learns $Q^*(s, a)$ from sampled transitions $(s, a, r, s', \text{terminated})$ without accessing `env.P`.
-- **Structure:** NumPy array `Q` of shape `(144, 4)` initialized to `0.0`.
-- **Mathematical Equations:**
-  - **$\epsilon$-Greedy Action Selection:**
-    $$a_t = \begin{cases} \text{UniformRandom}(\mathcal{A}) & \text{with prob } \epsilon_t \\ \arg\max_{a} Q(s_t, a) \text{ (random tie-break)} & \text{with prob } 1 - \epsilon_t \end{cases}$$
-  - **TD Target & Update:**
-    $$y_t = r_t + \gamma \cdot (1 - \text{terminated}_t) \cdot \max_{a' \in \mathcal{A}} Q(s_{t+1}, a')$$
-    $$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ y_t - Q(s_t, a_t) \right]$$
-  - **Note on `terminated` vs `truncated`:** Only mask future Q-values when `terminated=True` (Goal reached), **not** when `truncated=True` (max-steps timeout).
-- **Pseudocode:**
-  ```text
-  Initialize Q = zeros(num_states, num_actions), eps = eps_start
-  For ep = 1 to num_episodes:
-      s, _ = env.reset()
-      total_reward = 0
-      While not (terminated or truncated):
-          a = select_action(s, eps) # epsilon-greedy with random argmax tie-break
-          s_next, r, terminated, truncated, _ = env.step(a)
-          target = r if terminated else r + gamma * max(Q[s_next])
-          Q[s, a] += alpha * (target - Q[s, a])
-          s = s_next; total_reward += r
-      eps = max(eps_min, eps * eps_decay)
-  ```
-- **Module & Functions (`src/agents/q_learning.py`):**
-  - `QLearningAgent`: `select_action(state, explore=True)`, `update(s, a, r, s_next, terminated)`, `train(env, num_episodes, ...) -> dict`, `get_greedy_policy()`, `save(path)`, `load(path)`.
-- **Testing Strategy:** Verify a single TD update numerically against hand-calculated values; verify `explore=False` behaves strictly greedily; assert convergence to optimal return on a 4x4 grid.
-- **Pitfalls:** `np.argmax` always returns index `0` (`LEFT`) on ties, causing directional bias; decaying $\epsilon$ too fast traps agent in 0-coin suboptimal paths; masking `truncated` as terminal corrupts boundary state values.
-
-### C. Policy-Based — REINFORCE (Monte Carlo Policy Gradient)
-
-- **Why REINFORCE:** Simplest theoretically sound from-scratch Policy Gradient method; directly optimizes parameterized stochastic policy $\pi_\theta(a \mid s)$ via episodic returns without a separate critic network.
-- **Framework Choice — PyTorch (Recommended) vs TensorFlow 2:**
-  - *Course context:* Labs 1 & 2 use `tensorflow`, but Lab 2 relies on legacy `tf-keras` / `keras-rl2` workarounds.
-  - *Recommendation:* **PyTorch (`torch`)** is strongly recommended for REINFORCE because `torch.distributions.Categorical(probs)` provides native `.sample()` and `.log_prob(a)` with lightweight eager autograd (faster per episode than `tf.GradientTape` on small MLPs). *(Fallback: `tf.GradientTape` with `tf.keras` if PyTorch cannot be installed.)*
-- **State Input Representation:**
-  - Use a **14-dimensional binary feature vector** $\phi(s) \in \{0, 1\}^{14}$:
-    $$\phi(s) = [\underbrace{\text{one\_hot}(r)}_{6},\ \underbrace{\text{one\_hot}(c)}_{6},\ \underbrace{m_0, m_1}_{2}]$$
-- **Network Architecture (Lightweight MLP):**
-  - `Linear(14, 64) -> ReLU -> Linear(64, 64) -> ReLU -> Linear(64, 4) -> Softmax` (~5,380 parameters total).
-- **Mathematical Equations:**
-  - **Discounted Return:**
-    $$G_t = \sum_{k=t}^{T-1} \gamma^{k-t} r_k$$
-  - **Standardized Return (Variance Reduction):**
-    $$\tilde{G}_t = \frac{G_t - \mu_G}{\sigma_G + 10^{-8}}$$
-  - **Policy Gradient Loss (Minimized by Adam):**
-    $$\mathcal{L}(\theta) = -\sum_{t=0}^{T-1} \log \pi_\theta(a_t \mid \phi(s_t)) \cdot \tilde{G}_t$$
-  - **Training vs Evaluation:** Sample $a_t \sim \text{Categorical}(\pi_\theta(\cdot \mid s_t))$ during training; take greedy $a_t = \arg\max_a \pi_\theta(a \mid s_t)$ during held-out evaluation.
-- **Pseudocode:**
-  ```text
-  Initialize policy network pi_theta, Adam(lr=1e-3)
-  For ep = 1 to num_episodes:
-      s, _ = env.reset()
-      log_probs, rewards = [], []
-      While not (terminated or truncated):
-          probs = pi_theta(encode_state(s))
-          dist = Categorical(probs)
-          a = dist.sample()
-          log_probs.append(dist.log_prob(a))
-          s, r, terminated, truncated, _ = env.step(a.item())
-          rewards.append(r)
-      Compute G_t backward from T-1 to 0
-      Normalize G = (G - mean(G)) / (std(G) + 1e-8)
-      loss = -sum(lp * g for lp, g in zip(log_probs, G))
-      optimizer.zero_grad(); loss.backward()
-      clip_grad_norm_(pi_theta.parameters(), max_norm=1.0)
-      optimizer.step()
-  ```
-- **Module & Functions (`src/agents/reinforce.py`):**
-  - `PolicyNetwork(nn.Module)`, `encode_state(state_id, H, W, K) -> torch.Tensor`, `REINFORCEAgent` (`select_action(state, deterministic=False)`, `compute_returns(rewards, gamma)`, `train(env, num_episodes, ...)`, `save(path)`, `load(path)`).
-- **Testing Strategy:** Verify `encode_state` vector dimensions and sum; verify discounted returns $G_t$ against hand computation; verify gradient flow (`grad is not None`) after 1 episode update.
-- **Pitfalls:** Early entropy collapse into wall-bumping or 0-coin local optimum; exploding gradients without `clip_grad_norm_`; single-step episodes where `std(G) == 0`.
-
----
-
-## 7. Proposed Software Architecture and Directory Tree
-
+### Target Repository Layout
 ```text
 advanced-ML/
-├── README.md                       # Setup, usage, commands, repo guide (Both)
-├── requirements.txt                # Pinned numpy, matplotlib, seaborn, torch, pygame, pytest, pyyaml (Both)
-├── configs/
-│   └── default.yaml                # Shared grid map, rewards, gamma, max_steps, hyperparams, seeds (Both)
+├── README.md                           # Execution instructions & repo guide (Issue #3 - M1)
+├── requirements.txt                    # numpy, torch, matplotlib, seaborn, pytest (Issue #3 - M1)
 ├── docs/
-│   ├── mdp_spec.md                 # Formal MDP definition, assumptions, equations (Member 1)
-│   ├── CONTRIBUTION_LOG.md         # Detailed per-member task & evidence log (Both)
-│   └── figures/                    # State-transition diagram, environment flowchart (Member 1)
+│   ├── mdp_spec.md                     # Formal MDP spec, diagrams & flowchart (Issue #1 - M1)
+│   └── contribution_log.md             # Per-member task & evidence log (Issue #3 - M1)
 ├── src/
 │   ├── __init__.py
 │   ├── env/
 │   │   ├── __init__.py
-│   │   └── gridworld.py            # GridworldEnv + TransitionModel P[s][a] + ASCII/RGB state (Member 1)
+│   │   └── gridworld.py                # GridworldEnv + P[s][a] transition model (Issue #1 - M1)
 │   ├── agents/
 │   │   ├── __init__.py
-│   │   ├── base.py                 # Minimal BaseAgent interface (select_action, save, load) (Both)
-│   │   ├── value_iteration.py      # ValueIterationAgent (Member 1)
-│   │   ├── q_learning.py           # QLearningAgent (Member 2)
-│   │   └── reinforce.py            # PolicyNetwork + REINFORCEAgent (Member 2)
-│   ├── eval/
-│   │   ├── __init__.py
-│   │   ├── evaluate.py             # Unified held-out evaluation runner (Member 2)
-│   │   └── metrics.py              # Aggregation (mean, std, success rate, avg steps, time) (Member 2)
-│   ├── viz/
-│   │   ├── __init__.py
-│   │   ├── plots.py                # Learning curves, V(s) heatmap, policy arrows, bar comparisons (Both)
-│   │   └── renderer.py             # Pygame / Matplotlib animated agent rollout demo (Member 1)
-│   └── utils/
+│   │   ├── value_iteration.py          # Value Iteration solver (Issue #2 - M1)
+│   │   ├── q_learning.py               # Tabular Q-Learning agent (Issue #4 - M2)
+│   │   └── reinforce.py                # PyTorch REINFORCE agent (Issue #5 - M2)
+│   ├── evaluation/                     # Eval runner, seeding & metrics aggregation (Issue #6 - M2)
+│   │   └── __init__.py
+│   └── experiments/
 │       ├── __init__.py
-│       ├── config.py               # YAML config loader + config hash (Member 1)
-│       └── seeding.py              # Global seed setter (random, numpy, torch) (Member 2)
-├── scripts/
-│   ├── run_experiments.py          # Train all 3 agents across 5 seeds + save logs/models (Both)
-│   └── run_demo.py                 # Load saved agent & visualize live/GIF rollout (Member 1)
+│       └── run_experiments.py          # Unified 5-seed train + 100-ep eval + plots (Issue #6 - M2)
 ├── tests/
-│   ├── test_env.py                 # Grid, collisions, collectibles, bitmask, P[s][a] sum=1 (Member 1)
-│   ├── test_value_iteration.py     # Bellman optimality & 3x3 sanity test (Member 1)
-│   ├── test_q_learning.py          # TD target, epsilon-greedy, terminal vs truncated (Member 2)
-│   ├── test_reinforce.py           # State encoding, G_t math, backward pass (Member 2)
-│   └── test_pipeline.py            # End-to-end integration test across all 3 agents (Both)
-├── results/                        # Generated JSON/CSV metrics, checkpoints, plots
-└── report/
-    └── AIE322_Report.md            # Report source (compiled to PDF for submission) (Both)
+│   ├── test_env.py                     # Gridworld & P[s][a] unit tests (Issue #1 - M1)
+│   ├── test_value_iteration.py         # Value Iteration unit tests (Issue #2 - M1)
+│   ├── test_q_learning.py              # Q-Learning unit tests (Issue #4 - M2)
+│   └── test_reinforce.py               # REINFORCE unit tests (Issue #5 - M2)
+├── results/
+│   ├── metrics.csv                     # Summary & per-seed metrics table (Issue #6 - M2)
+│   ├── metrics.json                    # Full raw metrics, curves & runtime logs (Issue #6 - M2)
+│   └── figures/                        # All required plots & heatmaps (Issue #6 - M2)
+├── report/
+│   ├── report.md                       # Final technical report source (Issue #3 - M1)
+│   └── report.pdf                      # Compiled PDF report (Issue #3 - M1)
+└── presentation/                       # Presentation slides & demo materials (Issue #3 - M1)
 ```
 
 ---
 
-## 8. Two-Person Responsibility Matrix
-
-| Area | Member 1 | Member 2 | Shared / Review |
-| :--- | :--- | :--- | :--- |
-| **Design & MDP** | Formal MDP math, state-transition diagram, grid flowchart | Review reward scales & REINFORCE state feature encoding | Finalize `configs/default.yaml` & `BaseAgent` contract |
-| **Environment** | `gridworld.py`, `P[s][a]` builder, `test_env.py` | Independent verification tests on `step()` & bitmask | Interface freeze before Milestone 2 |
-| **Algorithms** | `value_iteration.py`, `test_value_iteration.py` | `q_learning.py`, `reinforce.py`, `test_q_learning.py`, `test_reinforce.py` | Cross-code-review every PR |
-| **Evaluation & Seeding** | Provide DP sweep timing & `V*/pi*` export | `seeding.py`, `evaluate.py`, `metrics.py`, `test_pipeline.py` | Agree on JSON schema & seed split |
-| **Visualization** | `renderer.py` (Pygame/replay), $V(s)$ heatmap & policy arrow overlay | Learning curves, comparative bar/box plots | Visual consistency & figure labeling |
-| **Report & Presentation** | Report §1, §2, §3(DP), §4(Env/DP); Env/DP slides | Report §3(TD/PG), §4(TD/PG), §5(Metrics/Plots); TD/PG/Eval slides | Report §6, §7, `CONTRIBUTION_LOG.md`, mock Q&A |
-
-### Critical Coordination Gates
-1. **Gate 1 (End of Milestone 1):** Freeze `GridworldEnv` API, state indexing `s -> (r, c, mask)`, action encoding `0..3`, `configs/default.yaml`, and `BaseAgent.select_action(state)` signature. **Nothing in Milestone 2 starts until both approve Gate 1.**
-2. **Gate 2 (Start of Milestone 3):** Freeze `TrainingHistory` / `EvalResult` JSON schema so DP, Q-Learning, and REINFORCE emit identical evaluation structures into `evaluate.py`.
+## 4. The Six Complete GitHub Issues & Task Checklists
 
 ---
 
-## 9. GitHub Milestones
+### ISSUE #1 — `[Environment] Design and Implement the Gridworld Environment`
 
-| Milestone | Title | Target Window | Description | Blocking Dependencies |
-| :--- | :--- | :--- | :--- | :--- |
-| **M1** | **Project Setup, Design & Gridworld Environment** | Days 1–3 | Repo scaffolding, instructor confirmation on 2-person team, MDP spec, `GridworldEnv`, `P[s][a]`, and unit tests. | None |
-| **M2** | **From-Scratch RL Algorithms** | Days 4–8 | Parallel implementation and unit testing of Value Iteration (M1), Q-Learning (M2), and REINFORCE (M2). | **M1** (frozen env & `BaseAgent` interface) |
-| **M3** | **Unified Training & Held-Out Evaluation** | Days 9–11 | Seeding utilities, unified evaluation pipeline, multi-seed experiment execution, and raw metric aggregation. | **M2** |
-| **M4** | **Visualization & Game Demonstration** | Days 12–13 | Learning curves, value heatmaps, policy arrow maps, comparison charts, and Pygame/GIF agent rollout demo. | **M1**, **M3** (for experimental plots) |
-| **M5** | **Written Report, Contribution Log & Submission** | Days 14–16 | Full 7-section report, contribution log, README polish, reproducibility check, and presentation prep. | **M3**, **M4** |
+- **Milestone:** Milestone 1 — Environment and Dynamic Programming
+- **Sole Assignee:** **Member 1**
+- **Labels:** `environment`, `design`, `testing`
+- **Dependencies:** None (root blocker for Issues #2, #4, #5, #6, #3)
 
----
+#### Objective
+Design and implement a custom deterministic 6×6 Gridworld environment that serves as the single common environment for Value Iteration, Tabular Q-Learning, and REINFORCE.
 
-## 10. Complete GitHub Issues Backlog
+#### Technical Requirements
+- **Grid Dimensions:** 6×6 zero-indexed coordinates `(row, col)` with `row, col in {0..5}`.
+- **Canonical Map (9 fixed obstacles `X`):**
+  ```text
+  S  .  .  X  .  C1
+  .  X  .  X  .  .
+  .  X  .  .  .  .
+  .  .  X  X  .  .
+  .  .  .  X  .  X
+  C0 X  .  .  .  G
+  ```
+  - Start `S`: `(0, 0)`
+  - Goal `G`: `(5, 5)`
+  - Single-use collectibles: `C0` at `(5, 0)`, `C1` at `(0, 5)`
+  - 9 Obstacles `X`: `(0,3), (1,1), (1,3), (2,1), (3,2), (3,3), (4,3), (4,5), (5,1)`
+- **State Space (144 states):**
+  - State tuple: `(row, col, collected_mask)` with a 2-bit collectible mask `collected_mask in {0, 1, 2, 3}` (`6 * 6 * 4 = 144`).
+  - Bijective encoding: `state_id = (row * 6 + col) * 4 + collected_mask`.
+- **Action Space:**
+  - `0: LEFT`, `1: DOWN`, `2: RIGHT`, `3: UP`.
+- **Reward Structure:**
+  - Reaching the goal: `+10`
+  - Collecting a collectible for the first time: `+2`
+  - Normal movement: `-0.1`
+  - Collision with an obstacle or boundary: `-0.5` (agent stays in current cell)
+- **Episode Horizon & Termination:**
+  - Maximum episode length: `60` steps.
+  - Explicitly distinguish `terminated` (reaching Goal `(5,5)`) vs `truncated` (`step_count >= 60`).
+- **Required Interface:**
+  - `reset(seed=None)`
+  - `step(action)` -> returns `(observation, reward, terminated, truncated, info)` (Gymnasium-style 5-tuple)
+  - `get_state()`
+  - `is_terminal(state)`
+  - `render()`
+  - `encode_state(state)`
+  - `decode_state(state_id)`
+  - `build_transition_model()` -> exposes `P[state][action] = [(probability, next_state, reward, is_terminal)]` with probabilities summing to `1.0` (deterministic).
 
-| ID | Issue Title | Milestone | Assignee | Labels | Priority | Depends On |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **#1** | `[Admin] Confirm 2-Student Team Exception & Exact Submission Date with Instructor` | M1 | Both | `admin`, `blocker` | P0-Critical | — |
-| **#2** | `[Setup] Initialize Repository Structure, Dependencies & Config Template` | M1 | Member 1 | `setup`, `infra` | P0-Critical | — |
-| **#3** | `[Design] Specify Gridworld MDP, Reward Structure & Visual Diagrams` | M1 | Member 1 | `design`, `docs` | P0-Critical | #2 |
-| **#4** | `[Environment] Implement GridworldEnv Core Interface & Transition Model P` | M1 | Member 1 | `environment`, `core` | P0-Critical | #2, #3 |
-| **#5** | `[Testing] Write Unit Tests for GridworldEnv & MDP Verification` | M1 | Member 1 | `testing`, `environment` | P0-Critical | #4 |
-| **#6** | `[Architecture] Define BaseAgent Contract & Experiment Result Schema` | M1 | Both | `architecture`, `core` | P0-Critical | #4 |
-| **#7** | `[DP] Implement Value Iteration Agent from Scratch` | M2 | Member 1 | `algorithm`, `dp` | P0-Critical | #5, #6 |
-| **#8** | `[TD] Implement Tabular Q-Learning Agent from Scratch` | M2 | Member 2 | `algorithm`, `td` | P0-Critical | #5, #6 |
-| **#9** | `[Policy Gradient] Implement REINFORCE Agent & Policy MLP from Scratch` | M2 | Member 2 | `algorithm`, `policy-gradient` | P0-Critical | #5, #6 |
-| **#10** | `[Testing] Write Algorithm Unit Tests (VI, Q-Learning, REINFORCE)` | M2 | Both | `testing`, `algorithm` | P1-High | #7, #8, #9 |
-| **#11** | `[Eval] Implement Reproducible Seeding & Held-Out Evaluation Pipeline` | M3 | Member 2 | `evaluation`, `infra` | P0-Critical | #6 |
-| **#12** | `[Experiments] Run Multi-Seed Training, Tuning & Benchmark Comparison` | M3 | Both | `experiments`, `evaluation` | P0-Critical | #10, #11 |
-| **#13** | `[Viz] Implement Training Curves, Value Heatmaps & Policy Arrow Plots` | M4 | Both | `visualization` | P1-High | #12 |
-| **#14** | `[Viz] Build Interactive / Recorded Gridworld Agent Rollout Demo` | M4 | Member 1 | `visualization`, `demo` | P1-High | #4, #12 |
-| **#15** | `[Testing] End-to-End Integration & Reproducibility Audit` | M5 | Both | `testing`, `integration` | P1-High | #12, #13, #14 |
-| **#16** | `[Docs] Write 7-Section Final Report & Compile Labeled Figures` | M5 | Both | `docs`, `report` | P0-Critical | #12, #13 |
-| **#17** | `[Docs] Finalize README, Contribution Log & Presentation Slides` | M5 | Both | `docs`, `admin` | P1-High | #15, #16 |
+#### Detailed Task Checklist
+- [ ] **1.1** Write formal MDP specification in `docs/mdp_spec.md` (states, actions, transitions, reward rules, terminal vs truncated conditions, Markov property proof for the 2-bit mask, and exact convention for goal/collectible step reward overlap).
+- [ ] **1.2** Create state-transition diagram / grid map illustration and `step()` flowchart/pseudocode in `docs/mdp_spec.md` (satisfies PDF Rubric §1.4).
+- [ ] **1.3** Implement `GridworldEnv` in `src/env/gridworld.py` with `encode_state`, `decode_state`, `get_state`, `is_terminal`, `reset`, `step`, and `render`.
+- [ ] **1.4** Implement `build_transition_model()` generating `P[state][action]` for all `144 x 4` pairs, plus probability-sum sanity verification (`sum(probs) == 1.0`, adapted from Lab 4).
+- [ ] **1.5** Write unit tests in `tests/test_env.py` verifying:
+  - All 144 `encode_state` / `decode_state` round-trips.
+  - Boundary and obstacle collisions stay in place and return `-0.5`.
+  - `C0` and `C1` award `+2` **only on first visit** (re-visiting yields normal `-0.1`).
+  - Goal `(5, 5)` sets `terminated=True, truncated=False`; step `60` sets `terminated=False, truncated=True`.
+  - Every `(s, a)` in `P[s][a]` matches `env.step(a)` deterministically and sums to `1.0`.
 
----
-
-## 11. Full Copy-Ready Markdown for Every Issue
-
-### Issue #1: `[Admin] Confirm 2-Student Team Exception & Exact Submission Date with Instructor`
-```markdown
-## Description
-The official project PDF (`Fall 2026 AIE322 Advanced Machine Learning Project.pdf`) specifies a team size of 5 members (Pages 1 & 4) and lists a deadline of `12-Dec-2025` (Page 4). Because our team has 2 members and this is Fall 2026, we must confirm both constraints in writing before development advances.
-
-## Objective
-Obtain explicit instructor confirmation on the 2-member team approval and official Fall 2026 deadline/rubric expectations.
-
-## Scope of Work
-- Draft and send inquiry to the AIE322 course instructor/TA.
-- Document the instructor's response in `docs/CONTRIBUTION_LOG.md`.
-
-## Implementation Tasks
-- [ ] Email/message instructor regarding 2-student team exception.
-- [ ] Confirm official submission date and presentation format.
-- [ ] Record confirmation summary in project docs.
-
-## Acceptance Criteria
-- Written confirmation obtained and logged in `docs/CONTRIBUTION_LOG.md`.
-
-## Expected Output / Files
-- `docs/CONTRIBUTION_LOG.md` (policy note section)
-
-## Dependencies
-- None
-
-## Suggested Assignee
-Both (Member 1 & Member 2)
-
-## Labels
-`admin`, `blocker`
-
-## Priority
-P0-Critical
-```
-
-### Issue #2: `[Setup] Initialize Repository Structure, Dependencies & Config Template`
-```markdown
-## Description
-Establish the clean repository directory structure, pinned Python dependencies, `.gitignore`, and centralized YAML experiment configuration (`configs/default.yaml`).
-
-## Objective
-Ensure both team members work in identical Python environments with shared configuration constants.
-
-## Scope of Work
-- Create directories (`src/`, `tests/`, `configs/`, `docs/`, `scripts/`, `results/`, `report/`).
-- Pin dependencies (`numpy`, `matplotlib`, `seaborn`, `torch`, `pygame`, `pyyaml`, `pytest`).
-- Create `configs/default.yaml` and `src/utils/config.py`.
-
-## Implementation Tasks
-- [ ] Create directory layout with `__init__.py` markers.
-- [ ] Write `requirements.txt` and `.gitignore` (ignore `__pycache__`, `.venv/`, large binaries).
-- [ ] Draft `configs/default.yaml` with grid dimensions, coordinates, rewards, `gamma=0.99`, `max_steps=60`, and placeholder hyperparameter blocks.
-- [ ] Implement `src/utils/config.py` to load YAML and compute a config hash.
-
-## Acceptance Criteria
-- `pip install -r requirements.txt` succeeds in a fresh virtual environment.
-- `pytest` runs cleanly (0 errors).
-
-## Expected Output / Files
-- `requirements.txt`, `.gitignore`, `configs/default.yaml`, `src/utils/config.py`
-
-## Dependencies
-- None
-
-## Suggested Assignee
-Member 1
-
-## Labels
-`setup`, `infra`
-
-## Priority
-P0-Critical
-```
-
-### Issue #3: `[Design] Specify Gridworld MDP, Reward Structure & Visual Diagrams`
-```markdown
-## Description
-Document the formal MDP specification $(S, A, P, R, \gamma)$ for our 6x6 Gridworld with fixed obstacles and 2 single-use collectibles, plus the state-transition diagram and environment logic flowchart required by Rubric Section 1.
-
-## Objective
-Produce mathematically rigorous MDP documentation and diagrams before writing environment code.
-
-## Scope of Work
-- Write `docs/mdp_spec.md` covering state tuple `(row, col, mask)`, index mapping `0..143`, action encoding `0..3` (matching Lab 4), transition rules, rewards, termination vs truncation, and Markov property justification.
-- Draw grid layout map, state-transition diagram (showing Start, Obstacles, Collectibles, Goal), and `step()` logic flowchart.
-
-## Implementation Tasks
-- [ ] Verify 6x6 map connectivity and path lengths for 0, 1, and 2 collectibles.
-- [ ] Document mathematical formulas for $S, A, P, R, \gamma=0.99$ in `docs/mdp_spec.md`.
-- [ ] Export high-resolution grid map, state-transition illustration, and flowchart to `docs/figures/`.
-- [ ] Review specification jointly with Member 2 (verify REINFORCE feature encoding compatibility).
-
-## Acceptance Criteria
-- Both members sign off on `docs/mdp_spec.md`.
-- Diagrams clearly depict obstacles, collectibles, goal, and terminal transitions.
-
-## Expected Output / Files
-- `docs/mdp_spec.md`, `docs/figures/grid_layout.png`, `docs/figures/state_transition.png`, `docs/figures/env_flowchart.png`
-
-## Dependencies
-- #2
-
-## Suggested Assignee
-Member 1 (reviewed by Member 2)
-
-## Labels
-`design`, `docs`
-
-## Priority
-P0-Critical
-```
-
-### Issue #4: `[Environment] Implement GridworldEnv Core Interface & Transition Model P`
-```markdown
-## Description
-Implement the custom 6x6 Gridworld environment in Python with a clean Gymnasium-style interaction API (`reset`, `step`, `get_state`, `is_terminal`, `render`) and an explicit transition table `P[s][a]` compatible with Lab 4's `MarkovDecisionProcess` format.
-
-## Objective
-Provide a single shared environment class used identically by Value Iteration (via `P`), Q-Learning (via `reset`/`step`), and REINFORCE (via `reset`/`step`).
-
-## Scope of Work
-- Implement `GridworldEnv` in `src/env/gridworld.py`.
-- Implement state encode/decode helpers `(r, c, mask) <-> state_id`.
-- Build complete `P[s][a]` lookup table `(prob, next_state, reward, is_terminal)` and verify probability sums.
-
-## Implementation Tasks
-- [ ] Implement `reset(seed=None)`, `step(action)`, `get_state()`, `is_terminal(state=None)`.
-- [ ] Implement wall/boundary collision (`-0.5`, stay in cell), normal step (`-0.1`), single-use collectible pickup (`+1.9` net, bitmask flip), and Goal (`+10.0`, `terminated=True`).
-- [ ] Implement `max_steps` truncation (`truncated=True`, `terminated=False`).
-- [ ] Implement `build_transition_model()` returning `P[s][a]` and include Lab 4-style sanity assertion (`sum(probs) == 1.0`).
-- [ ] Add basic `render(mode="ansi")` text printout.
-
-## Acceptance Criteria
-- `GridworldEnv` runs complete episodes with random actions without errors.
-- `P[s][a]` contains valid probabilities summing to `1.0` for all 144 states x 4 actions.
-- All code includes clear docstrings and inline comments (Rubric 2.4).
-
-## Expected Output / Files
+#### Deliverables
 - `src/env/gridworld.py`
-
-## Dependencies
-- #2, #3
-
-## Suggested Assignee
-Member 1
-
-## Labels
-`environment`, `core`
-
-## Priority
-P0-Critical
-```
-
-### Issue #5: `[Testing] Write Unit Tests for GridworldEnv & MDP Verification`
-```markdown
-## Description
-Create comprehensive unit tests validating every rule of `GridworldEnv` and its transition dynamics table `P`.
-
-## Objective
-Guarantee zero environment bugs before any RL agents are trained on it.
-
-## Scope of Work
-- Test state encode/decode bijection for all 144 states.
-- Test boundary bouncing, obstacle collisions, non-repeating collectible rewards, goal termination, and step-limit truncation.
-- Cross-check `step()` outcomes against `P[s][a]` for every reachable `(s, a)`.
-
-## Implementation Tasks
-- [ ] Write `tests/test_env.py` using `pytest`.
-- [ ] Verify collectibles only award `+2.0` once per episode (stepping back yields `-0.1`).
-- [ ] Verify `P[s][a]` consistency with `env.step(a)` across all non-terminal states.
-- [ ] Verify `reset()` restores start state `(0, 0, 0)` and clears collectible mask.
-
-## Acceptance Criteria
-- `pytest tests/test_env.py` passes 100% with zero skipped assertions.
-
-## Expected Output / Files
 - `tests/test_env.py`
+- `docs/mdp_spec.md`
 
-## Dependencies
-- #4
+#### Acceptance Criteria
+- `pytest tests/test_env.py` passes 100% with zero skipped tests.
+- `P[s][a]` covers all 144 states × 4 actions with probability sums equal to `1.0`.
+- `docs/mdp_spec.md` contains the canonical map, state-transition illustration, and environment flowchart/pseudocode.
 
-## Suggested Assignee
-Member 1 (reviewed by Member 2)
+---
 
-## Labels
-`testing`, `environment`
+### ISSUE #2 — `[Dynamic Programming] Implement Value Iteration Algorithm from Scratch`
 
-## Priority
-P0-Critical
-```
+- **Milestone:** Milestone 1 — Environment and Dynamic Programming
+- **Sole Assignee:** **Member 1**
+- **Labels:** `dp`, `algorithm`, `testing`
+- **Dependencies:** **Blocked by Issue #1** (requires `env.P` from `build_transition_model()`)
 
-### Issue #6: `[Architecture] Define BaseAgent Contract & Experiment Result Schema`
-```markdown
-## Description
-Define the minimal shared agent interface and JSON/CSV output schema so all three algorithms plug seamlessly into the unified evaluation and plotting scripts.
+#### Objective
+Implement the Value Iteration algorithm from scratch in NumPy using the transition model `P` provided by Issue #1.
 
-## Objective
-Eliminate integration mismatches between Member 1's DP agent and Member 2's Q-Learning/REINFORCE agents.
+#### Technical Requirements
+- Pure NumPy implementation using `env.P` (or `env.build_transition_model()`).
+- Bellman optimality update:
+  $$V_{k+1}(s) = \max_{a \in \{0,1,2,3\}} \sum_{s'} P(s' \mid s, a)\left[ r + \gamma \cdot (1 - \text{is\_terminal}) \cdot V_k(s') \right]$$
+- Hyperparameters: `gamma = 0.99`, `theta = 1e-6`.
+- Track maximum value change `delta = max(|V_next - V|)` per iteration and stop when `delta < theta`.
+- Do **not** bootstrap from terminal transitions (`(1 - is_terminal)` mask).
+- Extract deterministic greedy optimal policy $\pi^*(s)$ from converged $V^*(s)$.
+- Implement `select_action(state)` plus checkpoint `save` and `load` for the learned value function and policy.
+- Record and return iteration count, `delta` convergence trace, converged `V`, extracted `policy`, and runtime.
 
-## Scope of Work
-- Define `BaseAgent` in `src/agents/base.py` (`select_action`, `save`, `load`).
-- Document `TrainingHistory` and `EvalResult` dataclasses/dictionaries in `src/eval/metrics.py`.
+#### Detailed Task Checklist
+- [ ] **2.1** Implement `ValueIterationAgent` in `src/agents/value_iteration.py` with `solve()`, `extract_policy()`, `select_action(state)`, `save(path)`, and `load(path)`.
+- [ ] **2.2** Verify terminal states remain fixed at `0.0` (no bootstrapping past `is_terminal=True`).
+- [ ] **2.3** Track `deltas` list, `iterations`, and wall-clock `train_time_sec` in returned training/convergence metadata.
+- [ ] **2.4** Implement standalone CLI/main execution block or helper so VI can run independently.
+- [ ] **2.5** Write unit tests in `tests/test_value_iteration.py`:
+  - Verify exact convergence on a small deterministic grid with hand-computed $V^*(s)$.
+  - Verify `delta < 1e-6` upon stopping and `V[terminal] == 0.0`.
+  - Verify `save()` -> `load()` produces identical `V`, `policy`, and `select_action()` outputs.
+  - Verify extracted $\pi^*$ achieves 100% goal reachability on the 6×6 canonical Gridworld.
 
-## Implementation Tasks
-- [ ] Implement `BaseAgent` abstract interface in `src/agents/base.py`.
-- [ ] Define standardized training log keys (`episode_rewards`, `episode_steps`, `episode_success`, `train_time_sec`) and DP convergence keys (`deltas`, `iterations`, `train_time_sec`).
-- [ ] Define `EvalResult` schema (`mean_reward`, `std_reward`, `success_rate`, `mean_steps`, `mean_collectibles`, `mean_collisions`).
-
-## Acceptance Criteria
-- Both members review and approve `BaseAgent` and schema definitions via PR.
-
-## Expected Output / Files
-- `src/agents/base.py`, `src/eval/metrics.py`
-
-## Dependencies
-- #4
-
-## Suggested Assignee
-Both
-
-## Labels
-`architecture`, `core`
-
-## Priority
-P0-Critical
-```
-
-### Issue #7: `[DP] Implement Value Iteration Agent from Scratch`
-```markdown
-## Description
-Implement tabular Value Iteration from scratch using NumPy and `env.get_transition_model()` (`P[s][a]`), adapting the Bellman update concepts from Labs 5 & 6 and adding explicit terminal-state masking.
-
-## Objective
-Compute the exact optimal state-value function $V^*(s)$, action-value function $Q^*(s, a)$, and deterministic optimal policy $\pi^*(s)$ as the planning benchmark.
-
-## Scope of Work
-- Implement `ValueIterationAgent` in `src/agents/value_iteration.py`.
-- Track Bellman residual `delta` per iteration and total wall-clock runtime.
-
-## Implementation Tasks
-- [ ] Implement Bellman optimality sweep over all states and actions with `(1 - is_terminal)` guard.
-- [ ] Stop on `max(|V_next - V|) < theta` (`theta = 1e-6`) or `max_iterations`.
-- [ ] Implement `extract_policy()` computing $Q^*(s, a)$ and greedy $\pi^*(s)$.
-- [ ] Implement `select_action(state)`, `save(path)`, and `load(path)` conforming to `BaseAgent`.
-
-## Acceptance Criteria
-- Converges smoothly on the 6x6 Gridworld in `< 1` second.
-- Extracted policy reaches Goal `G` with 100% success rate and collects both coins.
-
-## Expected Output / Files
+#### Deliverables
 - `src/agents/value_iteration.py`
+- `tests/test_value_iteration.py`
+- Saved/exportable converged value function, optimal policy, and iteration/convergence logs.
 
-## Dependencies
-- #5, #6
+#### Acceptance Criteria
+- `pytest tests/test_value_iteration.py` passes 100%.
+- Value Iteration converges cleanly under `theta = 1e-6` with monotonic residual decay and solves the 6×6 Gridworld optimally.
 
-## Suggested Assignee
-Member 1
+---
 
-## Labels
-`algorithm`, `dp`
+### ISSUE #3 — `[Integration] Integrate Project Components and Prepare Final Submission`
 
-## Priority
-P0-Critical
-```
+- **Milestone:** Milestone 3 — Evaluation and Final Submission
+- **Sole Assignee:** **Member 1**
+- **Labels:** `integration`, `docs`, `report`
+- **Dependencies:** **Final completion blocked by Issues #1, #2, #4, #5, and #6** *(README outline, report skeleton, and ongoing `contribution_log.md` entries can be drafted earlier, but final results and comparative sections must wait for Issue #6).*
 
-### Issue #8: `[TD] Implement Tabular Q-Learning Agent from Scratch`
-```markdown
-## Description
-Implement off-policy tabular Q-Learning from scratch in NumPy, learning purely through `env.reset()` and `env.step()` interaction with $\epsilon$-greedy exploration and decay.
+#### Objective
+Integrate the Gridworld environment and all three algorithms into one coherent, reproducible project and produce all final submission deliverables (`README.md`, written report, presentation, and contribution log).
 
-## Objective
-Train a model-free TD agent on the Gridworld without accessing `env.P`.
+#### Technical Requirements
+- Verify seamless integration of `GridworldEnv` with Value Iteration, Q-Learning, and REINFORCE under identical state encoding, action space, and reward rules.
+- Ensure each algorithm can be executed independently as well as through the unified pipeline.
+- Organize repository cleanliness (`requirements.txt`, imports, CLI commands).
+- Write final technical report (`report/report.md` and compiled `report/report.pdf`) containing the **7 required sections**:
+  1. Introduction and Problem Definition
+  2. Environment and MDP Formulation
+  3. Algorithms and Mathematical Background
+  4. Implementation Details
+  5. Experimental Setup and Evaluation Metrics
+  6. Results and Comparative Analysis
+  7. Conclusion and Future Work *(plus explicit subsection/table covering Challenges, Limitations, References, and Team Contribution Table to satisfy PDF Page 3)*
+- Prepare presentation materials in `presentation/`.
+- Maintain `docs/contribution_log.md` documenting each member's specific tasks and evidence (code modules, tests, figures, report sections).
 
-## Scope of Work
-- Implement `QLearningAgent` in `src/agents/q_learning.py`.
-- Support random tie-breaking in greedy action selection and proper `terminated` vs `truncated` masking.
+#### Detailed Task Checklist
+- [ ] **3.1** Create `requirements.txt` and initial `README.md` skeleton (early/parallel prep).
+- [ ] **3.2** Draft Sections 1–4 of `report/report.md` once Issues #1, #2, #4, #5 interfaces stabilize.
+- [ ] **3.3** After Issue #6 completes, verify end-to-end execution of environment, all 3 standalone agents, `run_experiments.py`, and `pytest`.
+- [ ] **3.4** Integrate verified numbers and figure paths from `results/metrics.csv`, `results/metrics.json`, and `results/figures/` into `report/report.md` Sections 5 & 6 (never fabricate or manually alter metrics).
+- [ ] **3.5** Complete Section 7 (Conclusion, Limitations, References, Future Work) and embed/link the **Team Contribution Table** matching `docs/contribution_log.md`.
+- [ ] **3.6** Export `report/report.pdf` with numbered tables, labeled figures, and clean equations.
+- [ ] **3.7** Finalize `README.md` with exact clone-to-run commands for tests, individual agents, and full experiments.
+- [ ] **3.8** Build presentation slides in `presentation/` and complete `docs/contribution_log.md` with commit/PR/file evidence for both members.
 
-## Implementation Tasks
-- [ ] Initialize `Q` table of shape `(num_states, num_actions)` to zeros.
-- [ ] Implement $\epsilon$-greedy `select_action(state, explore=True)` with uniform random tie-breaking on `max(Q[s])`.
-- [ ] Implement TD update: `target = r if terminated else r + gamma * np.max(Q[s_next])`.
-- [ ] Implement episodic training loop with exponential $\epsilon$-decay (`eps_start=1.0 -> eps_min=0.05`) logging reward, steps, and success per episode.
-- [ ] Implement `save(path)` and `load(path)`.
+#### Deliverables
+- `README.md`
+- `report/report.md`
+- `report/report.pdf`
+- `presentation/`
+- `docs/contribution_log.md`
 
-## Acceptance Criteria
-- Agent never reads `env.P`.
-- Reaches Goal consistently (`>95%` eval success) after training on the 6x6 Gridworld.
+#### Acceptance Criteria
+- Clean execution of all tests (`pytest`) and documented README commands from repository root.
+- `report/report.pdf` includes all 7 required sections, verified figures/tables from `results/`, limitations/references, and team contribution mapping.
+- `docs/contribution_log.md` and `presentation/` are complete and ready for individual questioning.
 
-## Expected Output / Files
+---
+
+### ISSUE #4 — `[Q-Learning] Implement Tabular Q-Learning Algorithm from Scratch`
+
+- **Milestone:** Milestone 2 — RL Algorithms
+- **Sole Assignee:** **Member 2**
+- **Labels:** `td`, `algorithm`, `testing`
+- **Dependencies:** **Blocked by Issue #1** (requires stable `GridworldEnv` `reset`/`step` interface)
+
+#### Objective
+Implement model-free Tabular Q-Learning from scratch in NumPy interacting solely through `GridworldEnv.reset()` and `step()`.
+
+#### Technical Requirements
+- Pure NumPy implementation; **strictly forbidden from accessing `env.P`**.
+- Q-table dimensions: `Q.shape = (144, 4)`.
+- Hyperparameters: `alpha = 0.1`, `gamma = 0.99`, `eps_start = 1.0`, `eps_min = 0.05`, configurable `eps_decay`.
+- $\epsilon$-greedy action selection with uniform random tie-breaking among maximal Q-values (avoiding `np.argmax` zero-index bias).
+- TD Update:
+  - If `terminated` is `True` (Goal reached): `target = reward` (no bootstrapping).
+  - Otherwise (including `truncated=True` timeouts): `target = reward + gamma * np.max(Q[next_state])`.
+  - `Q[s, a] = Q[s, a] + alpha * (target - Q[s, a])`.
+- Handle episode truncation explicitly (end episode loop on `terminated or truncated`, without zeroing future value on truncation).
+- Record per-episode training history (`episode_rewards`, `episode_steps`, `episode_success`, `collectibles_collected`, `collisions`, `epsilons`, `train_time_sec`).
+- Support deterministic greedy evaluation (`explore=False`), plus saving/loading Q-table checkpoints (`.npy`/`.npz`).
+
+#### Detailed Task Checklist
+- [ ] **4.1** Implement `QLearningAgent` in `src/agents/q_learning.py` (`select_action`, `update`, `train`, `save`, `load`).
+- [ ] **4.2** Implement random tie-breaking in greedy `select_action(state, explore=False/True)` and configurable exponential/linear $\epsilon$-decay.
+- [ ] **4.3** Enforce `terminated` vs `truncated` distinction in TD target calculation and training loop.
+- [ ] **4.4** Add standalone runner/entry point to train, checkpoint, and print evaluation results independently.
+- [ ] **4.5** Write unit tests in `tests/test_q_learning.py`:
+  - Assert `Q.shape == (144, 4)` and confirm agent never reads `env.P`.
+  - Verify exact numerical Q-update for both `terminated=True` and `terminated=False, truncated=True`.
+  - Verify random tie-breaking works when Q-values are equal, and greedy mode is deterministic when a strict maximum exists.
+  - Verify `save()` / `load()` preserves `Q` exactly.
+
+#### Deliverables
 - `src/agents/q_learning.py`
+- `tests/test_q_learning.py`
+- Trained Q-table checkpoint, training history, and evaluation results (integrated in Issue #6).
 
-## Dependencies
-- #5, #6
+#### Acceptance Criteria
+- `pytest tests/test_q_learning.py` passes 100%.
+- Agent learns solely via `reset()` / `step()` and achieves high success rate and positive collectible-gathering return on the 6×6 Gridworld.
 
-## Suggested Assignee
-Member 2
+---
 
-## Labels
-`algorithm`, `td`
+### ISSUE #5 — `[REINFORCE] Implement Policy Gradient Algorithm from Scratch`
 
-## Priority
-P0-Critical
-```
+- **Milestone:** Milestone 2 — RL Algorithms
+- **Sole Assignee:** **Member 2**
+- **Labels:** `policy-gradient`, `algorithm`, `testing`
+- **Dependencies:** **Blocked by Issue #1** (requires stable `GridworldEnv` `decode_state` / `reset` / `step`)
 
-### Issue #9: `[Policy Gradient] Implement REINFORCE Agent & Policy MLP from Scratch`
-```markdown
-## Description
-Implement Monte Carlo Policy Gradient (REINFORCE) from scratch using PyTorch (`nn.Module`, `Categorical`, `Adam`) with a 14-dimensional structured binary state encoding (`one_hot(row) + one_hot(col) + collectible_bits`) and a lightweight 2-hidden-layer MLP (`14 -> 64 -> 64 -> 4`).
+#### Objective
+Implement the REINFORCE Monte Carlo Policy Gradient algorithm from scratch using PyTorch on the 6×6 Gridworld.
 
-## Objective
-Train a policy-based RL agent directly optimizing $\pi_\theta(a \mid s)$ from episodic discounted returns.
+#### Technical Requirements
+- Built from scratch using PyTorch (`torch.nn`, `torch.distributions.Categorical`, `torch.optim.Adam`).
+- **14-Dimensional State Feature Representation:**
+  - `6`-dim one-hot row + `6`-dim one-hot column + `2`-dim collectible-mask bits (`[bit0, bit1]`).
+- **Policy Network Architecture:**
+  ```text
+  Input (14)
+      ↓
+  Linear (64) + ReLU
+      ↓
+  Linear (64) + ReLU
+      ↓
+  Linear (4) → Action Logits
+  ```
+- Action distribution: `torch.distributions.Categorical(logits=logits)`.
+- Discounted returns with `gamma = 0.99`: $G_t = \sum_{k=t}^{T-1} \gamma^{k-t} r_k$ (standardized per episode for variance reduction when trajectory length $> 1$).
+- Optimizer: `Adam` with configurable learning rate (e.g., `lr = 1e-3`).
+- Gradient clipping: `torch.nn.utils.clip_grad_norm_(policy.parameters(), max_norm=1.0)`.
+- REINFORCE loss: $\mathcal{L}(\theta) = -\sum_t \log \pi_\theta(a_t \mid s_t) \cdot \tilde{G}_t$.
+- **Train vs Eval Mode:** Sample stochastically via `dist.sample()` during training; select deterministically via `torch.argmax(logits)` during evaluation.
+- Correctly handle `terminated` and `truncated` episode endings (episode ends on `terminated or truncated`, returns computed up to final step).
+- Support saving and loading model checkpoints (`.pt`) and recording training history.
 
-## Scope of Work
-- Implement `encode_state()`, `PolicyNetwork`, and `REINFORCEAgent` in `src/agents/reinforce.py`.
-- Support discounted returns $G_t$, episode return normalization, gradient clipping, and deterministic (`argmax`) evaluation mode.
+#### Detailed Task Checklist
+- [ ] **5.1** Implement `encode_features(state_id)` (14-dim tensor), `PolicyNetwork(nn.Module)`, and `REINFORCEAgent` in `src/agents/reinforce.py`.
+- [ ] **5.2** Implement `select_action(state, deterministic=False)`, `compute_returns(rewards, gamma)`, `train(env, ...)`, `save(path)`, and `load(path)`.
+- [ ] **5.3** Implement gradient clipping (`max_norm=1.0`) and safe return normalization (handle `len(returns) == 1` or zero-std edge cases without `NaN`).
+- [ ] **5.4** Add standalone runner/entry point to train, checkpoint, and evaluate independently.
+- [ ] **5.5** Write unit tests in `tests/test_reinforce.py`:
+  - Verify 14-dim input encoding (`shape == (14,)` and exact active indices for sample `(row, col, mask)` states).
+  - Verify `PolicyNetwork` forward pass outputs `(4,)` logits.
+  - Verify discounted return $G_t$ calculation against hand-computed trajectory values.
+  - Verify one backward update produces non-zero parameter gradients without `NaN`s, and `save()` / `load()` preserves logits.
 
-## Implementation Tasks
-- [ ] Implement `encode_state(state_id)` converting `(r, c, mask)` into a 14-dim float tensor.
-- [ ] Build `PolicyNetwork` (`14 -> 64 -> ReLU -> 64 -> ReLU -> 4 -> Softmax`).
-- [ ] Implement `select_action(state, deterministic=False)` returning `(action, log_prob)` during training and `argmax` during evaluation.
-- [ ] Implement backward `compute_returns(rewards, gamma)` and standardized `G_t` policy gradient update with `clip_grad_norm_(..., 1.0)`.
-- [ ] Implement `save(path)` and `load(path)`.
-
-## Acceptance Criteria
-- No external RL libraries (`keras-rl2`, `stable-baselines3`, etc.) used.
-- Policy converges cleanly over training episodes and achieves strong greedy evaluation performance.
-
-## Expected Output / Files
+#### Deliverables
 - `src/agents/reinforce.py`
-
-## Dependencies
-- #5, #6
-
-## Suggested Assignee
-Member 2
-
-## Labels
-`algorithm`, `policy-gradient`
-
-## Priority
-P0-Critical
-```
-
-### Issue #10: `[Testing] Write Algorithm Unit Tests (VI, Q-Learning, REINFORCE)`
-```markdown
-## Description
-Write dedicated unit tests for all three RL algorithms verifying mathematical update correctness, edge cases, and toy-grid sanity convergence.
-
-## Objective
-Catch subtle mathematical bugs (e.g., terminal bootstrapping, argmax tie bias, return discounting errors) early.
-
-## Scope of Work
-- `tests/test_value_iteration.py` (Member 1)
-- `tests/test_q_learning.py` (Member 2)
-- `tests/test_reinforce.py` (Member 2)
-
-## Implementation Tasks
-- [ ] Test Value Iteration on a 3x3 grid with known exact $V^*(0,0)$ and verify `V[terminal] == 0`.
-- [ ] Test Q-Learning single-step update math for both `terminated=True` and `truncated=True`, plus save/load parity.
-- [ ] Test REINFORCE `encode_state` shape/values, hand-calculated $G_t$ for a 3-step trajectory, and non-zero parameter gradients after `.backward()`.
-
-## Acceptance Criteria
-- `pytest tests/` passes 100% across all test files.
-
-## Expected Output / Files
-- `tests/test_value_iteration.py`, `tests/test_q_learning.py`, `tests/test_reinforce.py`
-
-## Dependencies
-- #7, #8, #9
-
-## Suggested Assignee
-Both (Member 1 for VI tests; Member 2 for TD/PG tests)
-
-## Labels
-`testing`, `algorithm`
-
-## Priority
-P1-High
-```
-
-### Issue #11: `[Eval] Implement Reproducible Seeding & Held-Out Evaluation Pipeline`
-```markdown
-## Description
-Implement global RNG seed management (`random`, `numpy`, `torch`) and a unified held-out evaluation runner that tests any `BaseAgent` over identical evaluation episodes not used during training or model selection.
-
-## Objective
-Guarantee scientifically fair, reproducible evaluation across Value Iteration, Q-Learning, and REINFORCE (Rubric 3.1–3.3).
-
-## Scope of Work
-- Implement `set_global_seed(seed)` in `src/utils/seeding.py`.
-- Implement `evaluate_agent(agent, env, eval_seeds)` in `src/eval/evaluate.py` and summary stats in `src/eval/metrics.py`.
-
-## Implementation Tasks
-- [ ] Implement `set_global_seed(seed)` covering `random`, `np.random`, and `torch`.
-- [ ] Implement `evaluate_agent()` running `N=100` deterministic evaluation episodes per trained agent using disjoint `eval_seeds` (`10000..10099`).
-- [ ] Compute `mean ± std` for total reward, success rate, steps to goal (over successful runs and all runs), collectibles gathered, and obstacle collisions.
-
-## Acceptance Criteria
-- Re-running `evaluate_agent()` with identical model and eval seeds produces bit-for-bit identical metrics.
-
-## Expected Output / Files
-- `src/utils/seeding.py`, `src/eval/evaluate.py`, `src/eval/metrics.py`
-
-## Dependencies
-- #6
-
-## Suggested Assignee
-Member 2
-
-## Labels
-`evaluation`, `infra`
-
-## Priority
-P0-Critical
-```
-
-### Issue #12: `[Experiments] Run Multi-Seed Training, Tuning & Benchmark Comparison`
-```markdown
-## Description
-Build `scripts/run_experiments.py` to train Value Iteration, Q-Learning, and REINFORCE across 5 independent random seeds, measure wall-clock training time, evaluate on 100 held-out episodes per seed, and export structured JSON/CSV results.
-
-## Objective
-Generate verified, reproducible experimental data for comparative analysis and reporting (Rubric 3.2–3.4).
-
-## Scope of Work
-- Tune hyperparameters on validation seed `0` if needed, then run final benchmark across 5 training seeds (`42, 43, 44, 45, 46`).
-- Save per-seed training logs, checkpoints, and aggregated summary tables.
-
-## Implementation Tasks
-- [ ] Implement `scripts/run_experiments.py` reading `configs/default.yaml`.
-- [ ] Run Value Iteration (timed over 5 repeats for wall-clock stats) and Q-Learning & REINFORCE across 5 seeds.
-- [ ] Export `results/training_curves.json`, `results/eval_per_seed.csv`, and `results/comparison_summary.csv`.
-
-## Acceptance Criteria
-- All logs, saved model weights, and summary tables exist under `results/` with config hash metadata.
-- No hardcoded or manually edited numbers in CSV outputs.
-
-## Expected Output / Files
-- `scripts/run_experiments.py`, `results/comparison_summary.csv`, `results/eval_per_seed.csv`, `results/training_curves.json`
-
-## Dependencies
-- #10, #11
-
-## Suggested Assignee
-Both
-
-## Labels
-`experiments`, `evaluation`
-
-## Priority
-P0-Critical
-```
-
-### Issue #13: `[Viz] Implement Training Curves, Value Heatmaps & Policy Arrow Plots`
-```markdown
-## Description
-Create publication-quality Matplotlib/Seaborn plots directly from `results/` JSON/CSV files and saved DP/Q-Learning models, reusing and extending Lab 6's `grid_print` heatmap approach.
-
-## Objective
-Produce all labeled, high-DPI figures required for Report §5 and the final presentation (Rubric 2.5, 3.4).
-
-## Scope of Work
-- Learning curves (mean ± std shaded band across 5 seeds for Q-Learning & REINFORCE, with Value Iteration optimal return shown as a horizontal dashed reference line).
-- Success rate vs. episodes plot and Value Iteration Bellman residual (`delta`) convergence plot.
-- 6x6 $V^*(s)$ / $\max_a Q(s, a)$ heatmaps with greedy policy arrows (for initial mask `00` and post-coin masks).
-- Comparative multi-metric bar chart with error bars (`mean ± std`).
-
-## Implementation Tasks
-- [ ] Implement plotting functions in `src/viz/plots.py`.
-- [ ] Generate all figures at 300 DPI with clear titles, axis labels, legends, and units.
-- [ ] Save figures to `results/figures/` and inspect every chart visually.
-
-## Acceptance Criteria
-- Every figure renders cleanly with legible labels and matches `results/comparison_summary.csv`.
-
-## Expected Output / Files
-- `src/viz/plots.py`, `results/figures/*.png`
-
-## Dependencies
-- #12
-
-## Suggested Assignee
-Both (Member 1 for heatmaps/arrows/DP plots; Member 2 for learning curves & comparison bars)
-
-## Labels
-`visualization`
-
-## Priority
-P1-High
-```
-
-### Issue #14: `[Viz] Build Interactive / Recorded Gridworld Agent Rollout Demo`
-```markdown
-## Description
-Implement a visual 2D Gridworld renderer (Pygame window + Matplotlib GIF/frame fallback) and CLI script `scripts/run_demo.py` to visually demonstrate learned agent behavior step-by-step for the presentation (Rubric 2.5).
-
-## Objective
-Provide an intuitive live game visualization showing Start, Obstacles, Collectibles disappearing upon pickup, Goal, and current step/reward HUD.
-
-## Scope of Work
-- Implement `GridworldRenderer` in `src/viz/renderer.py`.
-- Implement `scripts/run_demo.py --agent [vi|q_learning|reinforce]`.
-
-## Implementation Tasks
-- [ ] Build Pygame renderer drawing grid tiles, walls, coins, agent sprite/circle, goal, and text HUD (step, reward, coins).
-- [ ] Add headless Matplotlib/Pillow GIF export fallback so demos also run on servers without a display.
-- [ ] Test live playback with trained VI, Q-Learning, and REINFORCE checkpoints.
-
-## Acceptance Criteria
-- Running `python scripts/run_demo.py --agent reinforce` replays a full episode smoothly and exports an optional GIF.
-
-## Expected Output / Files
-- `src/viz/renderer.py`, `scripts/run_demo.py`, `results/figures/demo_*.gif`
-
-## Dependencies
-- #4, #12
-
-## Suggested Assignee
-Member 1
-
-## Labels
-`visualization`, `demo`
-
-## Priority
-P1-High
-```
-
-### Issue #15: `[Testing] End-to-End Integration & Reproducibility Audit`
-```markdown
-## Description
-Add a fast end-to-end integration test (`tests/test_pipeline.py`) and verify that cloning the repo from scratch and following `README.md` reproduces all tests, experiments, and plots cleanly.
-
-## Objective
-Ensure zero broken imports, missing paths, or undocumented steps before final submission.
-
-## Scope of Work
-- Write `tests/test_pipeline.py` running a miniature 10-episode train+eval smoke test for VI, Q-Learning, and REINFORCE.
-- Perform a clean-environment reproducibility check.
-
-## Implementation Tasks
-- [ ] Implement `tests/test_pipeline.py`.
-- [ ] Run full `pytest` suite and confirm 100% pass.
-- [ ] Execute `scripts/run_experiments.py` and `src/viz/plots.py` from a clean working directory.
-
-## Acceptance Criteria
-- All unit and integration tests pass; `run_experiments.py` reproduces expected CSV/JSON outputs cleanly.
-
-## Expected Output / Files
-- `tests/test_pipeline.py`
-
-## Dependencies
-- #12, #13, #14
-
-## Suggested Assignee
-Both
-
-## Labels
-`testing`, `integration`
-
-## Priority
-P1-High
-```
-
-### Issue #16: `[Docs] Write 7-Section Final Report & Compile Labeled Figures`
-```markdown
-## Description
-Author the complete written report strictly adhering to the 7 sections required in the official PDF (Page 3), embedding labeled tables, equations, hyperparameters, experimental results, and critical discussion.
-
-## Objective
-Deliver a publication-grade academic report satisfying Rubric Sections 1, 3, 4, and Discussion.
-
-## Scope of Work
-- Draft `report/AIE322_Report.md` (and export to `report/AIE322_Report.pdf`) covering all 7 mandatory sections.
-- Cross-verify every number and figure reference against `results/`.
-
-## Implementation Tasks
-- [ ] Write Sections 1 & 2 (Objective, Game, MDP design, diagrams) — Member 1.
-- [ ] Write Section 3 (DP, Q-Learning, REINFORCE equations & details) — M1 (DP) & M2 (TD/PG).
-- [ ] Write Section 4 (Module structure, hyperparameters, method-specific differences) — Both.
-- [ ] Write Section 5 (Eval protocol, tables, plots, winner analysis) — Member 2 lead.
-- [ ] Write Section 6 (Limitations, challenges, reward/state/hyperparam impact, references) — Both.
-- [ ] Write Section 7 (Team Contribution Table) — Both.
-- [ ] Compile PDF and check figure captions, table numbering, and formatting.
-
-## Acceptance Criteria
-- All 7 mandatory PDF sections present; zero fabricated numbers; every figure/table numbered and cited in prose.
-
-## Expected Output / Files
-- `report/AIE322_Report.md`, `report/AIE322_Report.pdf`
-
-## Dependencies
-- #12, #13
-
-## Suggested Assignee
-Both
-
-## Labels
-`docs`, `report`
-
-## Priority
-P0-Critical
-```
-
-### Issue #17: `[Docs] Finalize README, Contribution Log & Presentation Slides`
-```markdown
-## Description
-Complete project documentation (`README.md`, `docs/CONTRIBUTION_LOG.md`), prepare presentation slides, and conduct a joint Q&A dry run so both members can explain the entire system (Rubric Section 5 & Discussion).
-
-## Objective
-Ensure complete submission deliverables (Deliverables 1–4 on PDF Page 4) and readiness for individual questioning.
-
-## Scope of Work
-- Polish `README.md` with installation, test, experiment, and demo instructions.
-- Populate `docs/CONTRIBUTION_LOG.md` with exact commits, files, figures, and report sections per member.
-- Create presentation slides and rehearse cross-component Q&A.
-
-## Implementation Tasks
-- [ ] Update `README.md` with exact CLI commands and repo map.
-- [ ] Finalize `docs/CONTRIBUTION_LOG.md` backed by `git log` evidence.
-- [ ] Prepare slides covering MDP, 3 algorithms, demo, results, and limitations.
-- [ ] Hold 30-min mock Q&A where Member 1 explains TD/PG and Member 2 explains MDP/DP.
-
-## Acceptance Criteria
-- All 4 official PDF deliverables verified complete; both members pass internal mock Q&A.
-
-## Expected Output / Files
-- `README.md`, `docs/CONTRIBUTION_LOG.md`, `docs/presentation_slides.pdf`
-
-## Dependencies
-- #15, #16
-
-## Suggested Assignee
-Both
-
-## Labels
-`docs`, `admin`
-
-## Priority
-P1-High
-```
+- `tests/test_reinforce.py`
+- Trained model checkpoint, training history, and evaluation results (integrated in Issue #6).
+
+#### Acceptance Criteria
+- `pytest tests/test_reinforce.py` passes 100%.
+- Training converges cleanly on the 6×6 Gridworld using stochastic sampling and evaluates deterministically without `NaN` gradients.
 
 ---
 
-## 12. Labels and GitHub Workflow
+### ISSUE #6 — `[Evaluation] Train, Evaluate, and Compare All RL Algorithms`
 
-### Recommended GitHub Labels
-| Label | Hex Color | Purpose |
-| :--- | :--- | :--- |
-| `environment` | `#0E8A16` | Gridworld environment & MDP transitions |
-| `dp` | `#1D76DB` | Value Iteration / Dynamic Programming |
-| `td` | `#5319E7` | Tabular Q-Learning |
-| `policy-gradient` | `#D93F0B` | REINFORCE & PyTorch policy network |
-| `evaluation` | `#FBCA04` | Seeding, eval runner, metrics |
-| `visualization` | `#006B75` | Plots, heatmaps, Pygame/GIF demo |
-| `testing` | `#BFD4F2` | `pytest` unit & integration tests |
-| `docs` | `#0075CA` | MDP spec, README, Report, Contribution Log |
-| `experiments` | `#C2E0C6` | Multi-seed training & benchmark runs |
-| `blocker` | `#B60205` | Blocking admin/architecture tasks |
-| `P0-Critical` / `P1-High` | `#E11D48` / `#F59E0B` | Priority tracking |
+- **Milestone:** Milestone 3 — Evaluation and Final Submission
+- **Sole Assignee:** **Member 2**
+- **Labels:** `evaluation`, `experiments`, `visualization`
+- **Dependencies:** **Blocked by Issues #1, #2, #4, and #5** *(evaluation module scaffolding can begin right after #1, but full experiment runs require #2, #4, #5).*
 
-### Branch & Commit Conventions
-- **Branch Naming:** `<type>/<issue-num>-<short-slug>` (e.g., `feat/4-gridworld-env`, `feat/8-q-learning`, `test/10-algo-tests`, `docs/16-final-report`).
-- **Commit Messages (Conventional Commits):**
-  - `feat(env): implement GridworldEnv step and P[s][a] builder (#4)`
-  - `test(td): verify Q-learning terminal vs truncated target (#10)`
-  - `docs(report): add evaluation protocol and comparison table (#16)`
+#### Objective
+Build a unified, reproducible experimental pipeline to train, evaluate, log, and visualize Value Iteration, Tabular Q-Learning, and REINFORCE under identical conditions.
 
-### Pull Request Template (`.github/pull_request_template.md`)
-```markdown
-## Linked Issue
-Closes #<issue_number>
+#### Technical Requirements
+- **Training Seeds (5 independent runs):** `[42, 43, 44, 45, 46]` for Q-Learning and REINFORCE; evaluate Value Iteration convergence and runtime across repeated timing runs.
+- **Evaluation Protocol:** Evaluate each trained model over `100` episodes using evaluation seeds `10000..10099` under identical environment/reward conditions.
+- **Reproducible Seeding:** Centralize RNG seeding (`random`, `numpy`, `torch`) before each training/evaluation run.
+- **Metrics Required (`results/metrics.csv` & `results/metrics.json`):**
+  1. Mean episode reward
+  2. Standard deviation of episode reward
+  3. Success rate
+  4. Average episode length
+  5. Average number of collectibles collected
+  6. Collision count
+  7. Training time (seconds)
+  8. Convergence information (DP iterations & `delta` trace; RL learning curve convergence)
+- **Visualizations Required (`results/figures/`):**
+  1. Training reward curves (with mean ± std across the 5 training seeds + VI reference ceiling)
+  2. Success-rate curves over training
+  3. Value Iteration Bellman residual (`delta`) convergence plot
+  4. Value-function heatmap ($V^*(s)$ / $\max_a Q(s, a)$)
+  5. Policy arrows visualization overlaid on the 6×6 Gridworld
+  6. Comparative performance plots across all 3 methods
+- **Critical Statistical Reporting Requirement:** Because the 6×6 Gridworld is deterministic with a fixed map, repeated evaluation episodes for a deterministic policy yield identical rollouts. **Do not present repeated identical evaluation episodes as independent environmental samples**; report variability (`mean ± std`) across the **5 independent training seeds** (and explicitly explain deterministic evaluation behavior in logs/analysis).
 
-## Summary of Changes
-- ...
+#### Detailed Task Checklist
+- [ ] **6.1** Build reproducible seeding utility and unified evaluator in `src/evaluation/` (compute all 8 required metrics consistently across VI, Q-Learning, and REINFORCE).
+- [ ] **6.2** Implement `src/experiments/run_experiments.py` to run Value Iteration + 5-seed Q-Learning + 5-seed REINFORCE, evaluate on seeds `10000..10099`, save checkpoints, and export `results/metrics.csv` and `results/metrics.json`.
+- [ ] **6.3** Implement visualization generator (inside `src/evaluation/` or `src/experiments/`) producing all 6 required figures in `results/figures/` at 300 DPI.
+- [ ] **6.4** Verify deterministic reproducibility: running `run_experiments.py` twice with the same seeds yields identical `metrics.csv` values (excluding wall-clock timing).
+- [ ] **6.5** Inspect all generated figures and CSV/JSON schemas with Member 1 prior to Issue #3 report integration.
 
-## Verification Performed
-- [ ] `pytest` passes locally (`pytest -v`)
-- [ ] Code includes clear docstrings and comments (Rubric 2.4)
-- [ ] No unintended edits to `configs/default.yaml` or shared interfaces
+#### Deliverables
+- `src/evaluation/`
+- `src/experiments/run_experiments.py`
+- `results/metrics.csv`
+- `results/metrics.json`
+- `results/figures/` (all 6 required plots)
 
-## Reviewer Notes
-- Tag `@teammate` for review before merging to `main`.
-```
-
-### Issue Template (`.github/ISSUE_TEMPLATE/task.md`)
-```markdown
----
-name: Project Task
-about: Standard AIE322 RL project task
-labels: ''
----
-## Objective
-...
-## Scope & Implementation Tasks
-- [ ] ...
-## Acceptance Criteria
-- ...
-## Dependencies
-- Blocked by #...
-```
-
-### Two-Person Git Workflow
-1. **Protect `main`:** Neither member pushes directly to `main`.
-2. **Branch per Issue:** Pull latest `main` -> `git checkout -b feat/X-slug`.
-3. **Small PRs + Peer Review:** Open PR referencing `Closes #X`. The *other* member reviews for correctness, comments, and tests, then **Squash & Merge** (keeping `git log` clean for the Contribution Log).
+#### Acceptance Criteria
+- Single command runs the full 5-seed training + 100-episode evaluation + figure generation cleanly.
+- `metrics.csv` and `metrics.json` contain all 8 required metrics with explicit seed-level variability.
+- All 6 required visualizations exist in `results/figures/` with legible titles, axes, legends, and units.
 
 ---
 
-## 13. Sequential Implementation Roadmap
+## 5. Issue Dependencies & Execution Order
 
 ```text
-Phase 1 (Days 1-3): Setup, Design & Env [Sequential Foundation]
-  #1 (Admin) --> #2 (Repo/Config) --> #3 (MDP Spec) --> #4 (GridworldEnv) --> #5 (Env Tests)
-                                                                 |
-                                                                 v
-                                                         #6 (BaseAgent + Schema) [GATE 1]
-                                                                 |
-Phase 2 (Days 4-8): Algorithms [PARALLEL TRACKS] <---------------+
-  Track A (M1): #7 (Value Iteration) ----------------------+
-  Track B (M2): #8 (Q-Learning) --> #9 (REINFORCE) --------+--> #10 (Algo Unit Tests)
-                                                           |
-Phase 3 (Days 9-11): Eval & Experiments                    v
-  #11 (Seeding & Eval Pipeline, M2) --> #12 (Multi-Seed Experiments, Both) [GATE 2]
-                                                           |
-Phase 4 (Days 12-13): Visualization [PARALLEL TRACKS] <----+
-  Track A (M1): #14 (Pygame/GIF Rollout Demo) -------------+
-  Track B (Both): #13 (Plots, Heatmaps, Policy Arrows) ----+
-                                                           v
-Phase 5 (Days 14-16): Integration, Report & Defense
-  #15 (Reproducibility Audit) --> #16 (7-Section Report) --> #17 (README, Contrib Log, Slides)
+Milestone 1: Environment & DP
+  [Issue #1: GridworldEnv & MDP Spec] (Member 1)
+         │
+         ├──────────────────────────┬──────────────────────────┐
+         ▼                          ▼                          ▼
+  [Issue #2: Value Iter.]    [Issue #4: Q-Learning]    [Issue #5: REINFORCE]
+       (Member 1)                 (Member 2)                (Member 2)
+         │                          │                          │
+         └──────────────────────────┴──────────────────────────┘
+                                    │
+                                    ▼
+Milestone 3: Eval & Submission
+                     [Issue #6: Train, Eval & Viz] (Member 2)
+                                    │
+                                    ▼
+                     [Issue #3: Integration & Report] (Member 1)
 ```
 
-- **Parallelizable Work:**
-  - Once **Gate 1 (`#5` + `#6`)** passes, Member 1 builds Value Iteration (`#7`) completely in parallel with Member 2 building Q-Learning (`#8`) and REINFORCE (`#9`), while Member 2 also scaffolds `evaluate.py` (`#11`).
-  - Once `#12` produces `results/`, Member 1 builds the interactive demo (`#14`) in parallel with plotting (`#13`) and drafting Report §§1–3.
-- **Definition of Done (DoD) per Phase:** Code merged via reviewed PR, `pytest` green, artifacts saved to exact directory, and `CONTRIBUTION_LOG.md` updated.
-
----
-
-## 14. Experimental Design and Evaluation Plan
-
-### Shared Environment & Fair Conditions
-All three agents run on the exact same `configs/default.yaml`:
-- **Map:** 6x6 canonical Gridworld (walls, 2 collectibles, 1 goal).
-- **Rewards:** Goal `+10.0`, Collectible `+2.0` (once), Collision `-0.5`, Step `-0.1`.
-- **Discount & Horizon:** $\gamma = 0.99$, `max_steps = 60`.
-- **Method-Specific Differences (Explicitly Stated per Rubric 2.3):**
-  - **Value Iteration (Model-Based DP):** Plans offline using exact `P[s][a]` sweeps; does not sample episodes during training. Report DP **iterations/sweeps** and **wall-clock solve time** separately from sample-based **episodes/env steps**—**never** plot DP iterations on the same x-axis as RL episodes (instead, plot DP's optimal return as a horizontal reference ceiling on episode learning curves).
-  - **Q-Learning (Model-Free TD):** Tabular online interaction (`3,000` training episodes per seed, $\alpha = 0.1$, $\epsilon: 1.0 \to 0.05$ decay `0.998`).
-  - **REINFORCE (Model-Free Policy Gradient):** Episodic Monte Carlo gradient updates (`3,000` training episodes per seed—matching Q-Learning's sample budget; Adam `lr = 1e-3`, 2x64 ReLU MLP, standardized returns, `grad_clip = 1.0`).
-
-### Random Seeds & Held-Out Evaluation Protocol (Rubric 3.1–3.3)
-- **Training Seeds (5 independent runs):** `[42, 43, 44, 45, 46]` (Value Iteration timed 5 times for runtime stats).
-- **Held-Out Evaluation Episodes:** `100` deterministic episodes per trained seed (`eval_seeds = 10000..10099`), strictly separate from training and hyperparameter tuning (tuning done beforehand on seed `0` only).
-- **Primary Metrics (Reported as Mean ± SD across 5 seeds):**
-  1. **Average Total Episode Reward**
-  2. **Goal-Reaching Success Rate (%)**
-  3. **Average Steps to Goal**
-  4. **Average Collectibles Gathered** (out of `2.0`)
-  5. **Convergence Behavior** (DP Bellman error $\delta$ vs sweep; Q-Learning & REINFORCE rolling 50-episode training reward & success rate vs episode)
-  6. **Computational Efficiency:** Wall-clock training time (seconds) + total environment interactions (`env.step` calls) or Bellman backups.
-- **Storage Format:** `results/training_curves.json`, `results/eval_per_seed.csv`, and `results/comparison_summary.csv`.
-- **Required Plots:**
-  1. *Learning Curves:* Rolling mean reward ± 1 SD across 5 seeds (Q-Learning vs REINFORCE + dashed VI optimal ceiling).
-  2. *Success Rate Curve:* Rolling success rate vs training episodes (Q-Learning vs REINFORCE).
-  3. *DP Convergence:* Bellman residual $\log_{10}(\delta)$ vs Value Iteration sweep.
-  4. *Gridworld Heatmaps & Policy Maps:* 6x6 $V^*(s)$ and $\max_a Q(s, a)$ heatmaps with overlaid directional arrows $\pi(s)$ for mask `00` (initial) and `11` (post-collectibles).
-  5. *Comparative Bar/Box Plot:* Eval Reward, Success Rate, Steps to Goal, and Training Time across all 3 methods.
-
----
-
-## 15. Final Report Structure
-
-Strictly matches the **7 mandatory sections** on Page 3 of the official PDF:
-
-| Report Section | Required Content | Required Figures / Tables | Implementation Evidence | Owner |
+| Issue | Sole Assignee | Milestone | Hard Blockers (Must Finish First) | Unblocks |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Project objective and game description** | Problem statement, choice of Gridworld, game rules, why 3 RL paradigms are compared | **Fig 1:** 6x6 Gridworld map diagram | `README.md`, `docs/mdp_spec.md` | Member 1 |
-| **2. State, action, transition, reward, and termination design** | Formal $(S, A, P, R, \gamma)$, collectible bitmask Markovian proof, termination vs truncation, assumptions | **Fig 2:** State-transition diagram & env flowchart; **Table 1:** Reward schedule | `src/env/gridworld.py`, `test_env.py` | Member 1 |
-| **3. Algorithm descriptions and key update equations** | Bellman optimality (VI), TD target & $\epsilon$-greedy (Q-Learning), Monte Carlo policy gradient & MLP features (REINFORCE), plus brief contrast with Lab 6 PI | Equations (1)–(6); **Table 2:** Algorithmic taxonomy (Model-based vs Model-free, On vs Off-policy) | `src/agents/*.py` | M1 (VI), M2 (TD/PG) |
-| **4. Implementation structure and training setup, including hyperparameters** | Repo architecture, module responsibilities, shared config, hyperparameters, explicit note on DP sweeps vs RL episodes | **Fig 3:** Module dependency diagram; **Table 3:** Hyperparameter & environment configuration | `configs/default.yaml`, `src/` tree | Both |
-| **5. Evaluation protocol, results tables/plots, and comparative analysis** | Held-out eval setup (5 seeds x 100 episodes), quantitative comparisons, best-method justification backed by data | **Table 4:** Mean ± SD metrics comparison; **Figs 4–8:** Learning curves, success curves, DP $\delta$, heatmaps + arrows, comparison chart | `results/*.csv`, `results/*.json`, `src/viz/plots.py` | Member 2 lead + Both |
-| **6. Challenges, limitations, conclusion, and references** | Reward/discount ($\gamma=0.99$) sensitivity, REINFORCE variance, state-space scaling, deterministic vs stochastic discussion, Lab/textbook citations | Optional sensitivity/ablation mini-table | `results/` logs & observations | Both |
-| **7. Team contribution table identifying each member's specific work** | Clear breakdown of Member 1 & Member 2 tasks + evidence (modules, tests, figures, report sections) + note on instructor-approved 2-student team | **Table 5:** Team Contribution Matrix | `docs/CONTRIBUTION_LOG.md`, `git log` | Both |
+| **#1** | Member 1 | Milestone 1 | None | #2, #4, #5, #6 (scaffolding), #3 (drafting) |
+| **#2** | Member 1 | Milestone 1 | #1 | #6, #3 |
+| **#4** | Member 2 | Milestone 2 | #1 | #6, #3 |
+| **#5** | Member 2 | Milestone 2 | #1 | #6, #3 |
+| **#6** | Member 2 | Milestone 3 | #1, #2, #4, #5 | #3 (final results & integration) |
+| **#3** | Member 1 | Milestone 3 | #1, #2, #4, #5, #6 *(for final completion)* | Final Project Submission |
 
 ---
 
-## 16. Risk Analysis
+## 6. Project Milestones
 
-| Risk | Technical Impact | Practical Mitigation |
-| :--- | :--- | :--- |
-| **1. State-space explosion** | Adding too many collectibles ($2^K$) or large grids explodes tabular Q/DP memory and training time. | Cap at **6x6 grid with $K=2$ collectibles** ($|S| = 144$ states). |
-| **2. Incorrect transition probabilities** | Bugs in `P[s][a]` cause Value Iteration to learn impossible shortcuts or fail Lab 4 `__verify()`. | Unit-test `sum(probs) == 1.0` and assert every `P[s][a]` outcome matches `env.step(a)` (`#5`). |
-| **3. Inconsistent reward design / farming** | Stepping repeatedly on a collectible farms infinite reward; low $\gamma$ causes agents to skip coins. | Use bitmask `collected_mask` for one-time pickup and set $\gamma = 0.99$ (`goal=+10`, `coin=+2`, `step=-0.1`). |
-| **4. REINFORCE instability / variance** | High-variance Monte Carlo returns stall learning or collapse softmax entropy prematurely. | Use 14-dim one-hot state features, standardized returns $\tilde{G}_t$, `lr=1e-3`, and `clip_grad_norm_(1.0)`. |
-| **5. Exploration problems** | Fast $\epsilon$ decay traps Q-Learning in the 0-coin suboptimal path; slow decay fails to converge by 3,000 eps. | Use smooth exponential decay ($\epsilon: 1.0 \to 0.05$) and random `argmax` tie-breaking. |
-| **6. Q-Learning convergence / truncation bug** | Treating `max_steps` timeouts as terminal (`0` future value) underestimates states near `max_steps`. | Strictly separate `terminated` (Goal reached -> mask bootstrap) from `truncated` (timeout -> do **not** mask bootstrap). |
-| **7. Unfair algorithm comparison** | Comparing DP sweeps directly against RL episodes or testing on training trajectories biases conclusions. | Keep DP sweeps separate from 3,000-episode RL budgets; evaluate all 3 on the same 100 held-out eval seeds. |
-| **8. Random seed inconsistencies** | Unseeded `random`/`numpy`/`torch` or unseeded `env.reset()` produces non-reproducible results. | Centralize `set_global_seed()` across all RNGs (`#11`) and pass explicit seeds to `env.reset(seed=...)`. |
-| **9. Interface mismatches** | Member 1 and Member 2 use incompatible state formats, action IDs, or output log keys. | Freeze `BaseAgent`, `0..3` action map, and `EvalResult` schema at **Gate 1 (`#6`)** before Milestone 2. |
-| **10. Excessive visualization overhead** | Rendering Pygame/Matplotlib frames inside training loops slows 3,000-episode runs. | Follow Lab 2's pattern: train headless (`render_mode=None`), render only during demo/eval (`#14`). |
-| **11. Limited development time (2 vs 5 team)** | Two students doing a 5-person rubric can get bogged down in overengineering. | Keep architecture lean (tabular VI, tabular Q-Learning, 2-layer REINFORCE MLP, single 6x6 map) and get instructor confirmation immediately (`#1`). |
+1. **Milestone 1 — Environment and Dynamic Programming**
+   - **Issues:** Issue #1 (Member 1), Issue #2 (Member 1)
+   - **Goal:** Verified 6×6 deterministic Gridworld MDP (`P[s][a]` validated), formal `docs/mdp_spec.md`, and working Value Iteration benchmark.
+2. **Milestone 2 — RL Algorithms**
+   - **Issues:** Issue #4 (Member 2), Issue #5 (Member 2)
+   - **Goal:** Working, unit-tested from-scratch Tabular Q-Learning and PyTorch REINFORCE agents interacting through `GridworldEnv`.
+3. **Milestone 3 — Evaluation and Final Submission**
+   - **Issues:** Issue #6 (Member 2), Issue #3 (Member 1)
+   - **Goal:** Multi-seed reproducible experiments (`metrics.csv`, `metrics.json`, `figures/`), full repo integration, `README.md`, `report/report.pdf`, `presentation/`, and `docs/contribution_log.md`.
 
 ---
 
-## 17. Recommended First Five Actions to Start the Project
+## 7. Implementation Timeline (Two-Student Schedule)
 
-1. **Send Issue #1 to Instructor Today:** Request written confirmation for your **2-student team** (noting the PDF's 5-member rule) and verify the exact **Fall 2026 submission deadline** (flagging the `12-Dec-2025` date in the PDF).
-2. **Configure GitHub Project Board:** Create the **5 Milestones (`M1`–`M5`)**, **Labels**, **PR/Issue templates**, and copy **Issues #1–#17** into your repository.
-3. **Bootstrap Repo (`#2`):** Member 1 initializes the directory skeleton, `requirements.txt` (excluding `keras-rl2`), and `configs/default.yaml` on branch `setup/2-repo-init`.
-4. **Lock MDP Spec & Diagrams (`#3`):** Member 1 drafts `docs/mdp_spec.md` and verifies the 6x6 map coordinates, rewards, and $\gamma=0.99$ math with Member 2.
-5. **Implement & Freeze `GridworldEnv` + `BaseAgent` (`#4`, `#5`, `#6`):** Complete and unit-test `GridworldEnv` and merge the `BaseAgent` + `EvalResult` schema so both members can split cleanly into parallel **Milestone 2** algorithm development.
+Assuming a ~2.5-week (16-day) realistic academic sprint:
+
+| Window | Milestone | Member 1 Focus | Member 2 Focus | Coordination Gate |
+| :--- | :--- | :--- | :--- | :--- |
+| **Days 1–3** | **M1 (Start)** | **Issue #1:** `docs/mdp_spec.md`, `gridworld.py`, `test_env.py`; confirm 2-student exception with instructor | Review `docs/mdp_spec.md` & `GridworldEnv` API; set up local PyTorch/NumPy environment | **Gate 1 (Day 3):** `GridworldEnv` merged & `test_env.py` green |
+| **Days 4–7** | **M1 (Finish) & M2** | **Issue #2:** `value_iteration.py` & `test_value_iteration.py`; start `README.md` & Report §§1–2 skeleton | **Issue #4:** `q_learning.py` & `test_q_learning.py`; start **Issue #5** (`reinforce.py`) | **Gate 2 (Day 7):** VI & Q-Learning verified |
+| **Days 8–10** | **M2 (Finish) & M3 (Prep)** | **Issue #3 (Prep):** Draft Report §§3–4, `requirements.txt`, `contribution_log.md` skeleton | **Issue #5:** Finish `reinforce.py` & `test_reinforce.py`; scaffold `src/evaluation/` (**Issue #6**) | **Gate 3 (Day 10):** All 4 unit test suites (`test_*.py`) green |
+| **Days 11–13** | **M3 (Experiments)** | Review `evaluation/` protocol; draft presentation outline (`presentation/`) | **Issue #6:** Run 5-seed training, 100-ep eval, generate `metrics.csv`, `metrics.json`, and all 6 `figures/` | **Gate 4 (Day 13):** `results/` verified & frozen |
+| **Days 14–16** | **M3 (Submission)** | **Issue #3 (Final):** Integrate results/figures into `report/report.md` -> `report.pdf`, finalize `README.md`, `presentation/`, `contribution_log.md` | Peer-review Report §§5–6 numbers against `metrics.json`; mock defense Q&A prep | **Final Gate (Day 16):** Full `pytest` + clean run pass |
+
+---
+
+## 8. Parallel Work Opportunities
+
+Even with hard blockers from Issue #1 and Issue #6, the two students avoid idle waiting through **four parallel workstreams**:
+
+1. **Right after Issue #1 finishes (Days 4–8):**
+   - **Member 1** works on **Issue #2** (`Value Iteration`) while **Member 2** simultaneously builds **Issue #4** (`Q-Learning`) and **Issue #5** (`REINFORCE`). Zero file overlap!
+2. **During Milestone 2 (Days 6–10):**
+   - While **Member 2** finishes **Issue #5** and scaffolds `src/evaluation/` (**Issue #6**), **Member 1** writes the **non-results sections** of **Issue #3** (`README.md` structure, `requirements.txt`, `docs/contribution_log.md` setup, and `report/report.md` Sections 1–4).
+3. **During Issue #6 Experiment Execution (Days 11–13):**
+   - While **Member 2** runs and tunes 5-seed Q-Learning / REINFORCE and builds plots, **Member 1** builds the slide template in `presentation/` and writes integration verification checks.
+4. **During Final Review (Days 14–16):**
+   - **Member 1** compiles `report/report.pdf` while **Member 2** cross-audits every table/plot number and prepares defense explanations for DP/MDP.
+
+---
+
+## 9. Testing, Integration Strategy & Risk Mitigation
+
+### Testing & Acceptance Summary
+- **Per-Module Unit Tests (`pytest`):**
+  - `tests/test_env.py` (Issue #1): State bijection (144 states), collisions (`-0.5`), one-time collectibles (`+2`), terminal vs truncated flags, `P[s][a]` sum `== 1.0`.
+  - `tests/test_value_iteration.py` (Issue #2): Toy grid exact $V^*$, `delta < 1e-6`, `V[terminal] == 0.0`, checkpoint parity, optimal 6×6 solution.
+  - `tests/test_q_learning.py` (Issue #4): Shape `(144, 4)`, no access to `env.P`, terminal vs truncated TD targets, tie-breaking, checkpoint parity.
+  - `tests/test_reinforce.py` (Issue #5): 14-dim one-hot+mask features, logits shape `(4,)`, discounted $G_t$ math, non-zero grad flow, checkpoint parity.
+- **System Integration & Reproducibility Check (Issue #3 + Issue #6):**
+  - Verify all three agents execute both standalone and via `python -m src.experiments.run_experiments`.
+  - Confirm identical `configs`/constants across `gridworld.py`, `value_iteration.py`, `q_learning.py`, and `reinforce.py`.
+
+### Integration Risks & Mitigations
+1. **Interface Drift Between Issue #1 and Issues #2/#4/#5:**
+   - *Mitigation:* Freeze `GridworldEnv` method names (`reset`, `step`, `get_state`, `is_terminal`, `encode_state`, `decode_state`, `build_transition_model`) and `0..3` action IDs at **Gate 1** via PR review before starting Issues #2, #4, or #5.
+2. **Collectible + Goal Reward Edge-Case Disagreement:**
+   - *Mitigation:* Lock exact reward calculation in `docs/mdp_spec.md` during Issue #1 (e.g., whether stepping on `C0`/`C1` yields `+2.0 - 0.1 = +1.9` or `+2.0`, and Goal yields `+10.0` flat) so `P[s][a]` and `step()` are 100% identical.
+3. **Checkpoint & History Schema Mismatch (Issues #2/#4/#5 -> Issue #6):**
+   - *Mitigation:* Agree on a clean `select_action(state, deterministic=True)` signature and standard training history dictionary keys before Issue #6 runs `run_experiments.py`.
+4. **REINFORCE Hyperparameter Instability or Slow Learning:**
+   - *Mitigation:* Use the specified 14-dim binary feature vector (not scalar `state_id`), standardize returns $\tilde{G}_t$, clip gradients at `1.0`, and verify convergence on training seed `42` before running all 5 seeds `[42..46]`.
+5. **Misrepresenting Deterministic Evaluation Variance (Issue #6):**
+   - *Mitigation:* Because deterministic policies on a deterministic 6×6 map produce identical returns across evaluation seeds `10000..10099`, report `mean ± std` **across the 5 independent training seeds** and note deterministic rollout behavior explicitly in `report/report.md`.
+6. **Report Section vs. Official PDF Rubric Mismatch (Issue #3):**
+   - *Mitigation:* Follow Issue #3's 7 report sections while explicitly including **Limitations, References, and the Team Contribution Table** inside Section 7 (and `docs/contribution_log.md`) so the report satisfies both Issue #3 and PDF Page 3.
+
+### Recommended Two-Person Git Workflow
+- Protect `main`; work on issue-scoped branches (`feat/1-gridworld-env`, `feat/2-value-iteration`, `feat/4-q-learning`, `feat/5-reinforce`, `feat/6-evaluation`, `docs/3-integration-report`).
+- Every PR closes one issue, requires `pytest` passing, and is reviewed by the *other* teammate before merging so both understand every line of code.
+
+---
+
+## 10. Final Submission Checklist
+
+Verify every item below before final submission (cross-checked against Issues #1–#6 and PDF Page 4 Deliverables):
+
+- [ ] **Admin Confirmation:** Instructor approval for 2-student team & confirmed Fall 2026 submission date recorded.
+- [ ] **Issue #1 (Member 1):** `src/env/gridworld.py`, `tests/test_env.py` passing, `docs/mdp_spec.md` complete with canonical 6×6 map, diagrams, and flowchart.
+- [ ] **Issue #2 (Member 1):** `src/agents/value_iteration.py` from scratch (`gamma=0.99`, `theta=1e-6`), `tests/test_value_iteration.py` passing, converged `V` and policy saved.
+- [ ] **Issue #4 (Member 2):** `src/agents/q_learning.py` from scratch (no `env.P`, `(144,4)` table, tie-breaking, truncation handling), `tests/test_q_learning.py` passing.
+- [ ] **Issue #5 (Member 2):** `src/agents/reinforce.py` from scratch (14-dim input, `64-64-4` logits MLP, `Categorical`, `grad_clip=1.0`), `tests/test_reinforce.py` passing.
+- [ ] **Issue #6 (Member 2):** `src/evaluation/` & `src/experiments/run_experiments.py` executed cleanly over seeds `[42..46]` and eval seeds `10000..10099`; `results/metrics.csv`, `results/metrics.json`, and all 6 required plots in `results/figures/` verified.
+- [ ] **Issue #3 (Member 1):** Full repo integrated; `README.md`, `report/report.md`, `report/report.pdf` (7 sections + limitations/references/contribution table), `presentation/`, and `docs/contribution_log.md` complete.
+- [ ] **Defense Readiness (Both):** Mock Q&A completed so both Member 1 and Member 2 can independently explain the MDP, Value Iteration, Q-Learning, REINFORCE, and experimental results.
