@@ -1,0 +1,10 @@
+[project]
+name = "gridisexist-rl"
+version = "0.1.0"
+description = "AIE322 Advanced Machine Learning 6x6 Gridworld RL Project"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-v"
