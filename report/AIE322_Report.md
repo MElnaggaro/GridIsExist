@@ -1,17 +1,14 @@
-# GridIsExist: Design, Implementation, and Comparative Analysis of Dynamic Programming, Tabular Q-Learning, and Policy-Gradient Reinforcement Learning on a Custom 6×6 Gridworld
+# GridIsExist: Design, Implementation, Comparative Analysis, and Held-Out Robustness of Dynamic Programming, Tabular Q-Learning, and Policy-Gradient Reinforcement Learning on a Custom 6×6 Gridworld
 
 **Alamein International University — Faculty of Computer Science & Engineering**  
 **Course:** AIE322 — Advanced Machine Learning  
 **Project Repository:** `GridIsExist`  
 **Date:** December 2026  
 
-| Team Member | Student Name *(Fill Before Submission)* | Student ID | Primary Role |
-| :--- | :--- | :--- | :--- |
-| **Member 1** | `[Member 1 Full Name]` | `[ID-1]` | Environment & Formal MDP Design (`src/env/gridworld.py`, `docs/mdp_spec.md`) |
-| **Member 2** | `[Member 2 Full Name]` | `[ID-2]` | Dynamic Programming Solver (`src/agents/value_iteration.py`, `tests/test_value_iteration.py`) |
-| **Member 3** | `[Member 3 Full Name]` | `[ID-3]` | Tabular Q-Learning Agent (`src/agents/q_learning.py`, `tests/test_q_learning.py`) |
-| **Member 4** | `[Member 4 Full Name]` | `[ID-4]` | PyTorch REINFORCE Policy Gradient (`src/agents/reinforce.py`, `tests/test_reinforce.py`) |
-| **Member 5** | `[Member 5 Full Name]` | `[ID-5]` | Unified Evaluation, Bonus Robustness, Pygame Studio & Report Integration (`src/eval/`, `src/viz/`, `src/gui/`) |
+| Team Member | Student Name | Student ID | Primary Ownership & Modules |
+| :--- | :--- | :---: | :--- |
+| **Member 1** | **Mohammed Ayman** | `23101455` | Environment & Formal MDP (`src/env/gridworld.py`, `docs/mdp_spec.md`), Dynamic Programming (`src/agents/value_iteration.py`), Bonus Robustness (`src/env/variants.py`, `scripts/run_bonus_robustness.py`), Pygame RL Studio (`src/gui/`), Integration, Report & Presentation |
+| **Member 2** | **Jana Hegazy** | `23101377` | Tabular Q-Learning (`src/agents/q_learning.py`, `tests/test_q_learning.py`), PyTorch REINFORCE (`src/agents/reinforce.py`, `tests/test_reinforce.py`), Unified Seeding, Evaluation & Plotting Pipeline (`src/utils/seeding.py`, `src/eval/`, `src/viz/plots.py`, `scripts/run_experiments.py`), Experimental Analysis |
 
 ---
 
@@ -25,7 +22,7 @@ Reinforcement Learning (RL) studies sequential decision-making under uncertainty
 2. **Model-Free Value-Based Temporal-Difference (TD) Learning:** estimates action-value functions $Q(s, a)$ directly from sampled transitions $(s_t, a_t, r_t, s_{t+1})$ via bootstrapping without accessing $P$.
 3. **Model-Free Policy-Based Learning (Policy Gradient):** parameterizes a stochastic policy $\pi_\theta(a \mid s)$ with a differentiable function approximator (neural network) and optimizes $\theta$ directly via gradient ascent on expected episodic return.
 
-The primary objective of **GridIsExist** is to design a non-trivial, self-contained 2D Gridworld game in Python from scratch, formulate it rigorously as a finite-horizon Markov Decision Process, implement one representative algorithm from each of the three paradigms **entirely from scratch** (**Value Iteration**, **Tabular Q-Learning**, and **Monte Carlo REINFORCE**), and evaluate them fairly under an identical environment, reward structure, and held-out multi-seed protocol. Additionally, as an optional **Bonus Robustness Study**, we evaluate how frozen policies trained on the canonical game generalize to unfamiliar runtime changes (stochastic slip perturbations, randomized start positions, and structural corridor blockages) compared against model-based re-planning, and provide an interactive **Pygame RL Studio** (`src/gui/`) unifying human play, agent inspection, live training, and figure visualization.
+The primary objective of **GridIsExist** is to design a non-trivial, self-contained 2D Gridworld game in Python from scratch, formulate it rigorously as a finite-horizon Markov Decision Process, implement one representative algorithm from each of the three paradigms **entirely from scratch** (**Value Iteration**, **Tabular Q-Learning**, and **Monte Carlo REINFORCE**), and evaluate them fairly under an identical environment, reward structure, and held-out multi-seed protocol. Furthermore, to complete the **Optional Advanced Bonus Challenge (Section 6, up to 5 points)**, we freeze all three trained policies—with **zero retraining, fine-tuning, or re-planning**—and systematically benchmark their robustness across three isolated, single-factor unseen variants (starting-state distribution shift, stochastic transition slip, and reduced collectible reward schedule). Finally, we deliver an interactive native **Pygame RL Studio** (`src/gui/`) uniting human play, frozen-agent visualization, live 60-FPS training, and benchmark figure inspection.
 
 ### 1.2 The 6×6 Gridworld Game
 
@@ -55,7 +52,7 @@ Breadth-First Search (BFS) connectivity checks (`is_connected()` and `is_goal_re
 3. **Full Detour (`S -> C0 -> C1 -> G`):** 24 steps, 2 collectibles (`C0`, `C1`), undiscounted return $+2.0 + 2.0 + 10.0 + 21(-0.1) = +11.90$, which is **suboptimal under discounting ($\gamma = 0.99$)** because delaying the `+10.0` goal reward by 12 extra steps reduces its discounted value below the `+2.0` gain of `C1`.
 
 ![Interactive Pygame RL Studio — Arena & Play View](../results/figures/gui_studio_preview.png)
-*Figure 1: The interactive Pygame RL Studio (`python -m src.gui`), displaying live Q-Learning policy arrows, value heatmap overlay, breadcrumb trajectory, state action-value bars, and batch evaluation telemetry.*
+*Figure 1: The interactive native Pygame RL Studio (`python scripts/run_gui.py`), displaying live Q-Learning policy arrows, value heatmap overlay, breadcrumb trajectory, state action-value bars, official Bonus variants, and batch evaluation telemetry.*
 
 ---
 
@@ -256,30 +253,30 @@ return pi_theta
 
 ### 4.1 Repository Architecture and Verification Suite
 
-The codebase is organized into decoupled packages verified by **68 automated `pytest` tests**:
+The codebase is organized into decoupled packages verified by **71 automated `pytest` tests**:
 
-- `src/env/`: `gridworld.py` (canonical 144-state MDP, `RewardConfig`, transition verifier, ASCII renderer) and `variants.py` (`VariantGridworldEnv` supporting slip noise, random starts, and custom obstacles with exact stochastic `P` reconstruction).
+- `src/env/`: `gridworld.py` (canonical 144-state MDP, `RewardConfig`, transition verifier, ASCII renderer) and `variants.py` (`VariantGridworldEnv` defining the 3 single-factor unseen bonus variants with exact interface compatibility).
 - `src/agents/`: `value_iteration.py`, `q_learning.py`, and `reinforce.py`, each exposing a consistent `select_action`, `save`, `load`, and standalone CLI entry point (`python -m src.agents.<name>`).
 - `src/utils/seeding.py`: `set_global_seed(seed)` seeding `PYTHONHASHSEED`, Python `random`, NumPy, and PyTorch deterministic kernels, plus `assert_disjoint_seeds()` enforcing zero train/eval seed overlap.
-- `src/eval/`: `evaluate.py` (unified greedy policy wrapper `make_policy_fn` and rollout evaluator `evaluate_policy`) and `metrics.py` (rolling averages, episodes-to-90%-success, CSV readers/writers, multi-seed aggregation).
-- `src/viz/plots.py`: automated 300-DPI Matplotlib figure generator building all 9 figures strictly from saved disk artifacts in `results/`.
-- `src/gui/`: native **Pygame RL Studio** (`app.py`, `theme.py`) providing interactive human/AI play, live wall editing, frame-sliced training with real-time curves, and an embedded results/figures browser.
-- `scripts/`: `run_experiments.py` (full multi-seed benchmark + automated `verify_outputs()` integrity assertions), `run_bonus_robustness.py` (unfamiliar variant benchmark), and `run_gui.py`.
+- `src/eval/`: `evaluate.py` (unified greedy policy wrapper `make_policy_fn` and rollout evaluator `evaluate_policy`) and `metrics.py` (rolling averages, episodes-to-90%-success, CSV IO, multi-seed aggregation).
+- `src/viz/plots.py`: automated 300-DPI Matplotlib figure generator building all 10 benchmark & bonus figures strictly from saved disk artifacts in `results/`.
+- `src/gui/`: native **Pygame RL Studio** (`app.py`, `theme.py`) providing interactive human/AI play, frozen bonus variant testing, live wall editing, 60-FPS live training curves, and an embedded results/figures browser.
+- `scripts/`: `run_experiments.py` (canonical multi-seed benchmark + `verify_outputs()`), `run_bonus_robustness.py` (strictly frozen Section 6 Bonus benchmark), `run_gui.py`, and `build_pdfs.py`.
 
 ### 4.2 Hyperparameter Configuration and Evaluation Protocol
 
-All experiments share the exact canonical configuration recorded in `results/config.json`:
+All canonical experiments share the exact configuration recorded in `results/config.json`, while Section 6 Bonus evaluation metadata is recorded in `results/bonus_config.json`:
 
 | Component | Parameter | Value | Notes |
 | :--- | :--- | :--- | :--- |
-| **Shared MDP** | Grid / Horizon / $\gamma$ | `6×6` (144 states), `max_steps = 60`, $\gamma = 0.99$ | Identical across all 3 algorithms |
+| **Shared MDP** | Grid / Horizon / $\gamma$ | `6×6` (144 states), `max_steps = 60`, $\gamma = 0.99$ | Identical across all 3 algorithms & all bonus variants |
 | **Shared Rewards** | Goal / Collectible / Step / Collision | `+10.0` / `+2.0` / `-0.1` / `-0.5` | Mutually exclusive step outcome rule |
-| **Seeding Split** | Training vs. Held-Out Eval Seeds | Train: `[42, 43, 44, 45, 46]` · Eval: `10000..10099` | Disjoint (`100` eval episodes per model) |
-| **Value Iteration** | Threshold $\theta$ / Timing Repeats | $\theta = 10^{-6}$, `max_iter = 10000`, `20` timed runs | 1 warm-up run discarded; median runtime reported |
+| **Seeding Split** | Train / Canonical Eval / Bonus Eval | Train: `42..46` · Eval: `10000..10099` · Bonus: `20000..20099` | Strictly pairwise disjoint (`assert_disjoint_seeds`) |
+| **Value Iteration** | Threshold $\theta$ / Timing Repeats | $\theta = 10^{-6}$, `max_iter = 10000`, `20` timed runs | 1 warm-up discarded; deterministic across 5 seed slots |
 | **Q-Learning** | Episodes / $\alpha$ / $\varepsilon$ Schedule | `3000` eps, $\alpha = 0.10$, $\varepsilon: 1.0 \to 0.05$ ($\times 0.998$/ep) | Greedy `argmax` during held-out evaluation |
 | **REINFORCE** | Episodes / Optimizer / MLP / Clip | `3000` eps, Adam $\text{lr}=10^{-3}$, `[64, 64]`, `clip = 1.0` | Scale-only return normalization; `argmax` eval |
 
-**Note on Deterministic Evaluation Variance:** Because the canonical Gridworld has a fixed map and deterministic transitions, any deterministic greedy policy produces the exact same trajectory across all 100 evaluation episodes (`n_unique_trajectories = 1`, within-run `std_reward = 0.0`). Following proper experimental methodology, we never treat repeated deterministic rollouts as independent samples; instead, **all reported $\pm$ standard deviations in `comparison_summary.csv` measure sample standard deviation (`ddof = 1`) across the 5 independent training seeds**.
+**Note on Deterministic Evaluation Variance:** Because the canonical Gridworld has a fixed map and deterministic transitions, any deterministic greedy policy produces the exact same trajectory across all 100 evaluation episodes (`n_unique_trajectories = 1`, within-run `std_reward = 0.0`). We never treat repeated deterministic rollouts as independent samples; all reported $\pm$ standard deviations and 95% confidence intervals measure variability across the **5 independent training seeds** (using Student-$t$ critical value $t_{0.975, \text{df}=4} = 2.7764$), supplemented by pooled 500-episode confidence intervals on stochastic bonus variants.
 
 ---
 
@@ -289,7 +286,7 @@ All experiments share the exact canonical configuration recorded in `results/con
 
 Table 1 reports the aggregated metrics from `results/comparison_summary.csv`, and Table 2 lists every individual run from `results/eval_per_seed.csv`.
 
-**Table 1: Aggregated Performance Summary Across Independent Training Seeds (`results/comparison_summary.csv`)**
+**Table 1: Aggregated Canonical Performance Summary (`results/comparison_summary.csv`)**
 
 | Algorithm | Runs | Eval Mean Reward | Eval Success Rate | Mean Episode Length | Collectibles Collected | Collisions / Ep | Training Time (s) | Episodes to 90% Rolling Success |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -314,62 +311,87 @@ Table 1 reports the aggregated metrics from `results/comparison_summary.csv`, an
 | `reinforce` | `46` | **`11.00`** | `1.00` | `12.0` | **`1.0`** | `0.0` | `37.3780` | `245` |
 
 ![Six-Panel Algorithm Comparison](../results/figures/algorithm_comparison.png)
-*Figure 2: Comparative performance across all six evaluation metrics (`results/figures/algorithm_comparison.png`). Bars indicate the mean across independent training seeds; error bars show $\pm 1$ sample std; black dots show individual runs.*
+*Figure 2: Comparative performance across all six canonical evaluation metrics (`algorithm_comparison.png`). Bars show means across training seeds; error bars indicate $\pm 1$ sample std; dots show individual runs.*
 
 ### 5.2 Value Iteration Convergence, Optimal Value Landscape, and Policy Structure
 
-Value Iteration converges exactly (`final_residual = 0.000e+00`) in **19 synchronous sweeps** with a median wall-clock runtime of **5.45 milliseconds** (`0.00545 s`), yielding $V^*(s_0) = 9.924037$. Because the longest optimal trajectory in this acyclic finite MDP has finite length, synchronous backups propagate exact terminal and collectible rewards across all 104 reachable states in fewer than 20 iterations.
+Value Iteration converges exactly (`final_residual = 0.000e+00`) in **19 synchronous sweeps** with a median wall-clock runtime of **5.45 milliseconds** (`0.00545 s`), yielding $V^*(s_0) = 9.924037$.
 
 ![Value Iteration Convergence Curve](../results/figures/value_iteration_convergence.png)
-*Figure 3: Bellman residual $\max_s |V_k(s) - V_{k-1}(s)|$ on a logarithmic axis across iterations (`value_iteration_convergence.png`), crossing $\theta = 10^{-6}$ and reaching exact zero at iteration 19.*
+*Figure 3: Bellman residual $\max_s |V_k(s) - V_{k-1}(s)|$ across iterations (`value_iteration_convergence.png`), reaching exact zero at iteration 19.*
 
 ![Optimal State-Value Heatmap Across Masks](../results/figures/value_function_heatmap.png)
-*Figure 4: Optimal state-value function $V^*(s)$ across all four collectible bitmasks (`00`, `01`, `10`, `11`). Notice how cell `(4, 0)` adjacent to `C0` drops from $V^* = 10.12$ in mask `00` (when `C0` still awards `+2.0`) to $V^* = 8.12$ in mask `01` (once `C0` is spent).*
+*Figure 4: Optimal state-value function $V^*(s)$ across all four collectible bitmasks (`00`, `01`, `10`, `11`).*
 
 ![Optimal Policy Arrows Across All Four Masks](../results/figures/policy_value_iteration.png)
-*Figure 5: Value Iteration optimal policy $\pi^*(s)$ across all four collectible masks (`policy_value_iteration.png`). In mask `00`, arrows from `(0, 0)` point south down column 0 to harvest `C0` at `(5, 0)` before heading east to `G`; in mask `01`, arrows from `(4, 0)` turn east immediately rather than stepping onto the already collected `(5, 0)` tile.*
+*Figure 5: Value Iteration optimal policy $\pi^*(s)$ across all four collectible masks (`policy_value_iteration.png`).*
 
 ### 5.3 Model-Free Learning Dynamics (Tabular Q-Learning vs. REINFORCE)
 
-Figures 6–9 illustrate how the two model-free methods learn through trial-and-error interaction:
+Figures 6–9 compare the trial-and-error learning trajectories of Tabular Q-Learning and REINFORCE:
 
-- **Optimality & Consistency:** **Tabular Q-Learning** matches the exact DP global optimum (`11.00 ± 0.00`, 12 steps, `C0` collected, zero collisions) on **all 5 out of 5 seeds** in just `0.64 s` per seed (~`117×` slower than DP, ~`52×` faster than PyTorch REINFORCE). Persistent $\varepsilon$-greedy exploration ($\varepsilon_{\min} = 0.05$, reaching $0.05$ around episode $1,496$) ensures every corridor and collectible transition is continually sampled and backed up via off-policy $\max_{a'} Q(s', a')$.
-- **Policy-Gradient Speed vs. Local Optima:** **REINFORCE** achieves **100% goal-reaching success and zero collisions on all 5 seeds** and actually crosses the 90% rolling training-success threshold *earlier* than Q-Learning (`217.8 ± 25.5` episodes vs. `266.8 ± 21.6` episodes) because Q-Learning continues random exploratory actions while $\varepsilon$ is still high ($\varepsilon \approx 0.58$ at episode 270). However, **4 of 5 REINFORCE seeds (`42–45`) converge to the 10-step direct goal path (`reward = 9.10`, 0 collectibles)**, while **seed `46` discovers the globally optimal 12-step `C0 -> G` route (`reward = 11.00`)**, yielding an aggregate mean reward of `9.48 ± 0.85`. Once an on-policy Categorical network assigns near-unity probability to turning east at `(3, 0)` toward the central corridor, the entropy of $\pi_\theta$ collapses and the southern detour through `(4, 0) -> (5, 0)` is no longer sampled.
+- **Optimality & Consistency:** **Tabular Q-Learning** matches the exact DP global optimum (`11.00 ± 0.00`, 12 steps, `C0` collected, zero collisions) on **5/5 seeds** in `0.64 s/seed` (~`52×` faster than PyTorch REINFORCE).
+- **Policy-Gradient Speed vs. Local Optima:** **REINFORCE** achieves **100% goal-reaching success and zero collisions on 5/5 seeds** and crosses 90% rolling training success *earlier* than Q-Learning (`217.8 ± 25.5` eps vs. `266.8 ± 21.6` eps). However, **4/5 seeds (`42–45`)** converge to the 10-step direct route (`+9.10`, 0 collectibles) while **seed `46`** finds the 12-step `C0 -> G` optimum (`+11.00`), yielding `9.48 ± 0.85`.
 
 ![Q-Learning Training Reward Curve](../results/figures/q_learning_training_reward.png)
-*Figure 6: Tabular Q-Learning 50-episode moving-average training reward across seeds `42–46` (`q_learning_training_reward.png`). Note that training reward remains slightly below `+11.0` due to ongoing $\varepsilon_{\min} = 0.05$ exploratory steps, while greedy evaluation achieves `+11.00`.*
+*Figure 6: Tabular Q-Learning 50-episode moving-average training reward across seeds `42–46`.*
 
 ![REINFORCE Training Reward Curve](../results/figures/reinforce_training_reward.png)
-*Figure 7: REINFORCE 50-episode moving-average training reward across seeds `42–46` (`reinforce_training_reward.png`), showing rapid ascent within the first 400 episodes and visible inter-seed variance between `+9.1` and `+11.0` attractors.*
+*Figure 7: REINFORCE 50-episode moving-average training reward across seeds `42–46`.*
 
 ![Training Success Rate Comparison](../results/figures/success_rate_vs_episodes.png)
-*Figure 8: 100-episode rolling goal-reaching rate during training (`success_rate_vs_episodes.png`). Both algorithms reach and sustain near-100% goal completion well before episode 600.*
+*Figure 8: 100-episode rolling goal-reaching rate during training (`success_rate_vs_episodes.png`).*
 
 ![Side-by-Side Greedy Policy Comparison](../results/figures/policy_comparison.png)
-*Figure 9: Greedy policies for `mask = 00` (`policy_comparison.png`): Value Iteration (left) and Q-Learning seed 42 (center) route south along column 0 to collect `C0`, whereas REINFORCE seed 42 (right) turns east at row 3 to take the 10-step direct route to `G`.*
+*Figure 9: Greedy policies for `mask = 00` (`policy_comparison.png`): Value Iteration (left) and Q-Learning seed 42 (center) harvest `C0` down column 0; REINFORCE seed 42 (right) takes the 10-step central corridor.*
 
-### 5.4 Bonus Study: Robustness Under Unfamiliar Environment Modifications
+### 5.4 Optional Advanced Bonus Challenge (Section 6): Held-Out Robustness Under Unseen Environments
 
-To test generalization beyond the fixed deterministic training map, `scripts/run_bonus_robustness.py` evaluates all frozen checkpoints (without re-training) alongside **Re-planned Value Iteration** (which solves the modified variant's `P`) across 100 held-out episodes (`10000..10099`) on four unfamiliar perturbations (`results/bonus_robustness_summary.csv`):
+To satisfy **Section 6 (Optional Advanced Bonus Challenge — up to 5 points)**, we strictly follow the five-step held-out robustness protocol in `scripts/run_bonus_robustness.py` (configurations logged in `results/bonus_config.json`):
 
-**Table 3: Bonus Robustness Results Across Unfamiliar Game Variants (`results/bonus_robustness_summary.csv`)**
+1. **Original-Only Training:** All three methods are trained exclusively on the canonical 6×6 Gridworld across **5 training seeds** (`42, 43, 44, 45, 46`; deterministic DP produces identical $\pi^*$ across all 5 seed slots).
+2. **Three Isolated Single-Factor Held-Out Variants (`src/env/variants.py`):**
 
-| Environment Variant | VI (Re-planned on Variant $P$) | VI (Frozen Canonical) | Q-Learning (Frozen, 5 Seeds) | REINFORCE (Frozen, 5 Seeds) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Canonical Map** *(ref)* | **`100.0%`** (`+11.00`) | **`100.0%`** (`+11.00`) | **`100.0% ± 0.0%`** (`+11.00 ± 0.00`) | **`100.0% ± 0.0%`** (`+9.48 ± 0.85`) |
-| **Slippery 10%** (`p=0.10`) | **`100.0%`** (`+10.60`) | **`100.0%`** (`+10.62`) | **`100.0% ± 0.0%`** (`+10.60 ± 0.00`) | `98.0% ± 1.4%` (`+7.78 ± 0.40`) |
-| **Slippery 20%** (`p=0.20`) | **`100.0%`** (`+10.21`) | **`100.0%`** (`+10.23`) | **`100.0% ± 0.0%`** (`+10.21 ± 0.00`) | `97.4% ± 3.6%` (`+7.27 ± 0.53`) |
-| **Random Walkable Start** | **`100.0%`** (`+11.14`) | **`100.0%`** (`+11.14`) | `61.2% ± 1.6%` (`+3.32 ± 4.00`) | `58.8% ± 16.3%` (`-6.49 ± 6.25`) |
-| **Blocked Corridor `(4, 2)`** | **`100.0%`** (**`+11.70`**, 2 collectibles) | `0.0%` (`-25.10`) | `0.0% ± 0.0%` (`-25.10 ± 0.00`) | **`40.0% ± 54.8%`** (`-12.58 ± 19.83`) |
+    - **Variant 1 — Starting-State Distribution Shift (`variant_start_dist`):** uniformly samples starting position from all valid non-terminal walkable cells instead of `(0, 0)` (dynamics & rewards unchanged).
+    - **Variant 2 — Transition Dynamics Shift (`variant_transition_slip`):** adds 20% stochastic action slip (`slip_prob = 0.20`; start `(0, 0)` & rewards unchanged).
+    - **Variant 3 — Reward Schedule Shift (`variant_reward_shift`):** reduces `collectible_reward` from `+2.0` to `0.0` (start `(0, 0)` & deterministic dynamics unchanged).
+3. **Strict Freezing Verification:** All checkpoints are loaded from disk and evaluated **without retraining, fine-tuning, or re-planning** over **`100` held-out episodes per training seed per condition** (`500` episodes per method per condition on disjoint seeds `20000..20099`, `6,000` episodes total; `max_steps = 60`; `terminated == True`). Automated assertions verify bit-exact immutability of `V`, `Q`, `policy`, and every PyTorch parameter tensor before and after evaluation.
 
-![Bonus Robustness Evaluation Across Unfamiliar Variants](../results/figures/bonus_robustness.png)
-*Figure 10: Goal-reaching success rate (left) and mean episode reward (right) across five environment variants (`bonus_robustness.png`).*
+**Table 3: Official Section 6 Held-Out Bonus Robustness Results (`results/bonus_robustness_summary.csv`, Strictly Frozen Policies, 5 Seeds × 100 Episodes = 500 Episodes/Method/Condition)**
 
-Three striking insights emerge from Table 3 and Figure 10:
+| Condition (Changed Factor) | Frozen Method | Mean Return ± Std *(Inter-Seed)* | 95% CI *(Seed / Pooled 500-ep)* | $\Delta$ Return vs. Baseline | Success Rate ± Std | $\Delta$ Success (pp) | Return Rank |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Original Baseline**<br>*(None — reference)* | **Value Iteration** | **`+11.00 ± 0.00`** | `±0.00` / `±0.00` | `0.00` (`0.0%`) | **`100.0% ± 0.0%`** | `0.0 pp` | **#1** *(tie)* |
+| | **Q-Learning** | **`+11.00 ± 0.00`** | `±0.00` / `±0.00` | `0.00` (`0.0%`) | **`100.0% ± 0.0%`** | `0.0 pp` | **#1** *(tie)* |
+| | **REINFORCE** | `+9.48 ± 0.85` | `±1.06` / `±0.07` | `0.00` (`0.0%`) | **`100.0% ± 0.0%`** | `0.0 pp` | #3 |
+| **V1: Start Shift**<br>*(Random walkable start)* | **Value Iteration** | **`+11.10 ± 0.00`** | `±0.00` / `±0.03` | **`+0.10`** (`+0.9%`) | **`100.0% ± 0.0%`** | **`0.0 pp`** | **#1** |
+| | **Q-Learning** | `+3.38 ± 3.41` | `±4.23` / `±0.94` | `-7.62` (`-69.2%`) | `61.0% ± 3.7%` | `-39.0 pp` | #2 |
+| | **REINFORCE** | `-6.15 ± 5.45` | `±6.77` / `±1.70` | `-15.63` (`-164.9%`) | `59.8% ± 14.2%` | `-40.2 pp` | #3 |
+| **V2: Slippery 20%**<br>*(20% random action slip)* | **Value Iteration** | **`+10.22 ± 0.00`** | `±0.00` / `±0.05` | **`-0.78`** (`-7.1%`) | **`100.0% ± 0.0%`** | **`0.0 pp`** | **#1** |
+| | **Q-Learning** | `+10.17 ± 0.00` | `±0.00` / `±0.05` | `-0.83` (`-7.5%`) | **`100.0% ± 0.0%`** | **`0.0 pp`** | #2 |
+| | **REINFORCE** | `+6.59 ± 0.29` | `±0.36` / `±0.59` | `-2.89` (`-30.5%`) | `96.8% ± 2.2%` | `-3.2 pp` | #3 |
+| **V3: Reward Shift**<br>*(`collectible_reward: 2→0`)* | **Value Iteration** | `+9.00 ± 0.00` | `±0.00` / `±0.00` | `-2.00` (`-18.2%`) | **`100.0% ± 0.0%`** | `0.0 pp` | #2 *(tie)* |
+| | **Q-Learning** | `+9.00 ± 0.00` | `±0.00` / `±0.00` | `-2.00` (`-18.2%`) | **`100.0% ± 0.0%`** | `0.0 pp` | #2 *(tie)* |
+| | **REINFORCE** | **`+9.08 ± 0.04`** | `±0.06` / `±0.004` | **`-0.40`** (`-4.2%`) | **`100.0% ± 0.0%`** | `0.0 pp` | **#1 (FLIP!)** |
 
-1. **Resilience to Stochastic Slip (`slip_10`, `slip_20`):** Frozen VI and Frozen Q-Learning maintain **100.0% success** even under 20% random action slips (`reward = 10.21`), because Q-Learning's $\varepsilon$-greedy exploration thoroughly learned recovery actions in cells neighboring the main corridor. REINFORCE remains strong (`98.0%` and `97.4%` success) but experiences occasional collisions (`3.6` per episode at 20% slip) when pushed into off-corridor states where the neural network saw few training samples.
-2. **Full-Table Planning vs. Start-State Specialization (`random_start`):** Frozen VI achieves **100.0% success (`+11.14` reward)** from arbitrary starting cells *without re-planning*, because DP computes $\pi^*(s)$ across all 144 states simultaneously. Conversely, Q-Learning (`61.2%`) and REINFORCE (`58.8%`) degrade sharply when spawned in upper-right pockets (near `C1`) that were rarely visited once `(0, 0)` rollouts converged onto lower/central corridors.
-3. **Structural Adaptation vs. Route Diversity (`blocked_corridor` at `(4, 2)`):** Placing a new wall at `(4, 2)` severs the southern route `(5, 0) -> (5, 5)`. Both Frozen VI and all 5 Q-Learning seeds drop to **0.0% success (`-25.10` reward)**, collecting `C0` and then colliding into `(4, 2)` until truncation. Surprisingly, **Frozen REINFORCE achieves `40.0% ± 54.8%` success** (2 of the 4 central-corridor seeds route through `(2, 2) -> (2, 4) -> (5, 5)` above the `(3,2)-(4,3)` obstacle cluster, completely bypassing `(4, 2)`!). Meanwhile, **Re-planned Value Iteration achieves 100.0% success (`+11.70` reward in 26 steps)**, automatically rerouting up through the upper-right corridor to collect **both `C0` and `C1`** on its way to `G`.
+![Bonus Robustness Comparison Across 3 Unseen Variants](../results/figures/bonus_robustness_comparison.png)
+*Figure 10: Goal-reaching success rate (left) and mean episode return (right) for strictly frozen policies across the Original Baseline and the 3 single-factor unseen variants (`bonus_robustness_comparison.png`).*
+
+![Bonus Performance Deltas Relative to Baseline](../results/figures/bonus_robustness_deltas.png)
+*Figure 11: Exact performance change ($\Delta = \text{Variant} - \text{Original Baseline}$) in return (left) and success rate in percentage points (right) (`bonus_robustness_deltas.png`).*
+
+#### Which Method Is Most Robust, and Does Method Ranking Change?
+- **Most Robust Overall — Value Iteration (Frozen):** Across all three unseen perturbations, Frozen Value Iteration maintains **100.0% success rate in every single condition** (`Δ Success = 0.0 pp`), with the highest return on both **Variant 1 (`+11.10`, Δ `+0.10`)** and **Variant 2 (`+10.22`, Δ `-0.78`)**. Because DP synchronously computes optimal backups over all 144 states, it inherently knows recovery routes from arbitrary unseen start positions and slipped cells without re-planning.
+- **Does the Method Ranking Change? YES — Twice!**
+
+    1. **Tie-Breaking on V1 & V2:** On the canonical baseline, Value Iteration and Q-Learning are tied at **#1 (`+11.00`)**. Under **V1 (`Start Shift`)**, Q-Learning collapses by `-39.0 pp` success (`+3.38`, Rank #2) while VI rises to `+11.10` (Rank #1). Under **V2 (`Slip 20%`)**, VI slightly edges out Q-Learning (`+10.22` vs. `+10.17`, Rank #1 vs. #2) due to cleaner recovery actions in rarely visited cells.
+    2. **Complete Ranking Inversion on V3 (`Reward Shift: C=0`):** When `collectible_reward` drops from `+2.0` to `0.0`, **REINFORCE jumps from Rank #3 to Rank #1 (`+9.08 ± 0.04`, Δ `-0.40`)**, surpassing both **Frozen Value Iteration (`+9.00`, Rank #2, Δ `-2.00`)** and **Frozen Q-Learning (`+9.00`, Rank #2, Δ `-2.00`)**! Policies that over-specialized to collecting `C0` pay two extra `-0.1` step costs for zero reward, whereas the 4/5 REINFORCE seeds that learned the direct 10-step corridor (`+9.10`) are completely insulated from the collectible reward reduction.
+
+#### Concrete Failure Cases (Logged in `results/bonus_failure_cases.json`)
+1. **Failure Case `FC-1` — Unvisited-Pocket 2-Cell Oscillation (`variant_start_dist`, Frozen Q-Learning Seed 42, Eval Seed `20001`):** Spawned at `(3, 5)` on the eastern flank, Q-Learning moves `UP` to `(0, 5)` and collects `C1` (`+2.0`, flipping mask `00 -> 10`), walks back down to `(3, 5, mask=10)`, and then **oscillates indefinitely between `(3, 5)` and `(2, 5)`** (`0` collisions, `60` steps, `truncated = True`, total return **`-3.90`**). Because canonical training always started at `(0, 0)`, Q-values in `mask = 10` along column 5 remained under-updated.
+2. **Failure Case `FC-2` — Slip-Induced Obstacle Collision Trap (`variant_transition_slip`, Frozen REINFORCE Seed 42, Eval Seed `20027`):** Starting at `(0, 0)` along its narrow central path `(0,0) -> (0,2) -> (1,2)`, stochastic slips push REINFORCE off-corridor into an adjacent wall pocket where its frozen neural logits repeatedly select actions directly into obstacles, accumulating **`45` collisions** (`-0.5` each) until step-60 truncation (total return **`-24.00`**).
+3. **Failure Case `FC-3` — Severe Off-Distribution Start Collapse (`variant_start_dist`, Frozen REINFORCE Seed 42, Eval Seed `20001`):** Spawned at `(3, 5)` directly above obstacle `(4, 5)`, REINFORCE deterministically selects `DOWN` into `(4, 5)` **60 consecutive times** (`60` collisions, `truncated = True`, return **`-30.00`**) because its one-hot row/col weights had never encountered `(3, 5)` during `(0, 0)`-only training.
+4. **Failure Case `FC-4` — Suboptimal Frozen Detour Under Reward Shift (`variant_reward_shift`, Frozen VI & Q-Learning, Eval Seed `20000`):** Both frozen policies still traverse the 12-step southern detour `(0,0) -> (5,0) -> (5,5)` to visit `C0` even though `C0` now awards `0.0`, ending with **`+9.00`** instead of the new optimal **`+9.10`** direct path achieved by 4/5 REINFORCE seeds.
 
 ---
 
@@ -377,27 +399,27 @@ Three striking insights emerge from Table 3 and Figure 10:
 
 ### 6.1 How Reward Design and Discounting ($\gamma = 0.99$) Shaped Optimal Behavior
 
-A key design lesson is the interaction between step penalties (`-0.1`), collectible bonuses (`+2.0`), goal reward (`+10.0`), and discounting ($\gamma = 0.99$). Comparing the exact discounted returns from `S = (0, 0, 00)` along the three candidate routes explains every algorithm's behavior:
+Comparing exact discounted returns from `S = (0, 0, 00)` along the three candidate routes explains every algorithm's behavior:
 
 - **Route A (`S -> C0 -> G`, 12 steps):** collects `C0` at step 5 ($+2.0 \cdot 0.99^4$) and `G` at step 12 ($+10.0 \cdot 0.99^{11}$) with 10 normal steps, giving **$V^*(s_0) = 9.9240$** (undiscounted `+11.00`).
 - **Route B (`S -> C0 -> C1 -> G`, 24 steps):** collects `C0` at step 5, detours 12 steps to `C1` at step 17, and reaches `G` at step 24, giving discounted return **$9.5122 < 9.9240$** despite higher undiscounted return (`+11.90`), because discounting $+10.0$ by $0.99^{23}$ vs. $0.99^{11}$ loses $1.07$ in present value while adding 11 extra `-0.1` step costs.
-- **Route C (`S -> G` direct, 10 steps):** reaches `G` at step 10 with 9 normal steps, giving discounted return **$8.3812$** (undiscounted `+9.10`) — a strong local attractor that captures 4 of 5 on-policy REINFORCE runs.
+- **Route C (`S -> G` direct, 10 steps):** reaches `G` at step 10 with 9 normal steps, giving discounted return **$8.3812$** (undiscounted `+9.10`) — a strong local attractor that captures 4 of 5 on-policy REINFORCE runs, yet unexpectedly provides immunity when `collectible_reward` drops to `0.0` in Variant 3!
 
 ### 6.2 Key Engineering Challenge: Per-Episode Mean-Centering Failure in REINFORCE
 
-During initial experimentation, applying textbook per-episode return standardization $\hat{G}_t = (G_t - \mu_G) / (\sigma_G + \epsilon)$ produced a subtle failure mode: REINFORCE achieved **100% goal-reaching success during stochastic training** yet collapsed to **0%–50% success under deterministic `argmax` evaluation** (5/10 seeds trapped in 2-cell oscillations). In a converged 12-step winning episode, *every* step return $G_t$ is strictly positive (ranging from $\approx +9.9$ at $t=0$ to $+10.0$ at $t=11$). Subtracting the within-episode mean $\mu_G \approx 9.96$ forces the early optimal moves $t \in \{0,\dots,5\}$ to have **negative normalized returns** ($\hat{G}_t < 0$), actively pushing down their logits until two adjacent cells form a deterministic greedy cycle while stochastic sampling still occasionally escapes. Switching to **scale-only normalization** ($\tilde{G}_t = G_t / (\sigma_G + \epsilon)$, preserving return signs) raised deterministic greedy evaluation success from **5/10 to 10/10 across tuning and benchmark seeds** without altering any hyperparameter.
+During initial experimentation, applying textbook per-episode return standardization $\hat{G}_t = (G_t - \mu_G) / (\sigma_G + \epsilon)$ produced a subtle failure mode: REINFORCE achieved **100% goal-reaching success during stochastic training** yet collapsed to **0%–50% success under deterministic `argmax` evaluation** (5/10 seeds trapped in 2-cell oscillations). In a converged 12-step winning episode, *every* step return $G_t$ is strictly positive (ranging from $\approx +9.9$ at $t=0$ to $+10.0$ at $t=11$). Subtracting the within-episode mean $\mu_G \approx 9.96$ forces early optimal moves $t \in \{0,\dots,5\}$ to receive **negative normalized returns** ($\hat{G}_t < 0$), pushing down their logits until adjacent cells form a deterministic greedy cycle. Switching to **scale-only normalization** ($\tilde{G}_t = G_t / (\sigma_G + \epsilon)$, preserving return signs) raised deterministic greedy evaluation success from **5/10 to 10/10 across tuning and benchmark seeds** without altering any hyperparameter.
 
 ### 6.3 Limitations and Future Improvements
 
-1. **Tabular Scaling & Fixed Start Exposure:** Tabular representations ($144 \times 4$) do not generalize across spatial neighbors and leave unvisited regions untrained when episodes always start at `(0, 0)`. Training with exploring starts (`random_start=True`) or potential-based reward shaping would directly close the `random_start` gap observed in Section 5.4.
-2. **High Variance & Premature Entropy Collapse in Vanilla REINFORCE:** Monte Carlo returns without a learned state-dependent baseline $V_\phi(s)$ exhibit higher gradient variance and can lock into the `+9.10` direct corridor early. Extending REINFORCE to **Actor-Critic (A2C/PPO)** with an explicit entropy bonus $\beta \mathcal{H}(\pi_\theta(\cdot \mid s))$ would encourage sustained exploration of `C0` while keeping advantage centering unbiased across episodes.
-3. **Static Model Assumption in DP:** Value Iteration is orders of magnitude faster (`5.45 ms`) and globally optimal, but requires exact knowledge of `P[s][a]`; model-based RL methods such as **Dyna-Q** could combine online transition learning with rapid background planning to adapt to `blocked_corridor` changes automatically without prior access to `P`.
+1. **Fixed-Start Training Bias (Exposed by Variant 1):** Both model-free agents suffered ~40 percentage-point drops under `variant_start_dist` (`61.0%` and `59.8%` success). Training with **exploring starts** (`random_start=True`) would ensure broad state-space coverage across all 104 reachable states.
+2. **High Variance & Premature Entropy Collapse in Vanilla REINFORCE:** Extending REINFORCE to **Actor-Critic (A2C/PPO)** with a learned state-dependent baseline $V_\phi(s)$ and explicit entropy regularization $\beta \mathcal{H}(\pi_\theta(\cdot \mid s))$ would reduce variance, avoid premature collapse to `+9.10`, and improve off-corridor slip resilience (Variant 2).
+3. **Static Reward/Model Lock-In:** Frozen optimal policies cannot anticipate post-deployment reward changes (Variant 3). Successor-feature representations or online fine-tuning / Dyna-Q would enable rapid adaptation when reward weights shift at test time.
 
 ### 6.4 Conclusions
 
-- **When the transition model $P$ is known**, **Value Iteration** is unmatched: it converges in `19` iterations (`5.45 ms`) to the exact global optimum (`+11.00`, `100%` success), generalizes across all start states (`100%` on `random_start`), and adapts instantaneously via re-planning when obstacles change (`+11.70` on `blocked_corridor`).
-- **When $P$ is unknown**, **Tabular Q-Learning** is the top model-free performer on discrete state spaces, matching DP's exact `+11.00` optimal policy across **5/5 seeds** in `0.64 s` per seed and maintaining **100% success under 20% stochastic action slip**.
-- **REINFORCE** validates neural policy-gradient learning from scratch (`100%` goal success across **5/5 seeds** using compact 14-dim features), reaches 90% training success fastest in episode count (`217.8` eps), and exhibits diverse corridor solutions, at the cost of higher compute (`33.0 s`/seed) and susceptibility to local route optima (`9.48 ± 0.85`).
+- **Value Iteration** is the strongest method when `P[s][a]` is available: exact global optimum (`+11.00`) in `5.45 ms` (`19` iterations) and **most robust overall** across unseen start-state and slip perturbations (**100% success** on all 4 bonus conditions).
+- **Tabular Q-Learning** is the strongest model-free method on the canonical discrete MDP (`+11.00 ± 0.00` across `5/5` seeds in `0.64 s`) and sustains **100% success under 20% action slip** (`+10.17`), though vulnerable to unseen starting pockets (`61.0%`).
+- **REINFORCE** successfully learns valid neural policies (`100%` baseline success across `5/5` seeds in `218` episodes to 90% success) once return mean-centering bias is resolved, and **ranks #1 under the unseen Reward Shift (`+9.08` vs. `+9.00`)** because its shorter direct path avoids reliance on the devalued collectible bonus.
 
 ### 6.5 References
 
@@ -405,19 +427,16 @@ During initial experimentation, applying textbook per-episode return standardiza
 2. Bellman, R. (1957). *Dynamic Programming*. Princeton University Press.
 3. Watkins, C. J. C. H., & Dayan, P. (1992). Q-learning. *Machine Learning*, 8(3–4), 279–292.
 4. Williams, R. J. (1992). Simple statistical gradient-following algorithms for connectionist reinforcement learning. *Machine Learning*, 8(3–4), 229–256.
-5. Towers, M., et al. (2024). Gymnasium: A Standard Interface for Reinforcement Learning Environments. *arXiv:2407.17032* (`terminated` vs. `truncated` time-limit semantics).
-6. Alamein International University, Faculty of Computer Science & Engineering (2026). *AIE322 Advanced Machine Learning Course Materials & RL Laboratory Notebooks*.
+5. Towers, M., et al. (2024). Gymnasium: A Standard Interface for Reinforcement Learning Environments. *arXiv:2407.17032* (`terminated` vs. `truncated` semantics).
+6. Alamein International University, Faculty of Computer Science & Engineering (2026). *AIE322 Advanced Machine Learning Course Materials & Laboratory Notebooks*.
 
 ---
 
 ## 7. Team Contribution Table
 
-All five team members contributed across design, implementation, testing, analysis, and final presentation preparation. Detailed evidence and file-level artifacts are tracked in `docs/CONTRIBUTION_LOG.md`.
+This project was designed, implemented, verified, analyzed, and documented by our two-student team, with every Git commit, test module, and artifact tracked in `docs/CONTRIBUTION_LOG.md`. Both members independently understand all components for defense questioning.
 
-| Team Member | Assigned Modules & Responsibilities | Concrete Deliverables & Evidence | Verification Status |
-| :--- | :--- | :--- | :---: |
-| **Member 1**<br>`[Name / ID]` | **Environment & Formal MDP Design:** Designed the 6×6 canonical map, 2-bit collectible mask state encoding (`144` states), mutually exclusive reward kernel, transition builder `P[s][a]`, and BFS connectivity checks. | `src/env/gridworld.py`, `docs/mdp_spec.md`, `tests/test_env.py` (`31` unit tests), Report §§1–2 | Verified (`31/31` tests pass) |
-| **Member 2**<br>`[Name / ID]` | **Model-Based Dynamic Programming:** Implemented synchronous Value Iteration from scratch in NumPy, terminal non-bootstrapping, 20-repeat runtime benchmarking, policy extraction, and `.npz`/JSON serialization. | `src/agents/value_iteration.py`, `tests/test_value_iteration.py` (`7` unit tests), `results/value_iteration.json`, Report §3.1 | Verified (`19` iters, `7/7` tests pass) |
-| **Member 3**<br>`[Name / ID]` | **Model-Free Tabular Q-Learning:** Implemented model-free TD(0) Q-Learning with `_NoPEnv` model-access guard, uniform random tie-breaking, terminal vs. truncated targets, configurable $\varepsilon$-decay, and `.npy`/`.npz` persistence. | `src/agents/q_learning.py`, `tests/test_q_learning.py` (`11` unit tests), `results/checkpoints/q_learning_seed42..46.npz`, Report §3.2 | Verified (`11.00` on 5/5 seeds, `11/11` tests pass) |
-| **Member 4**<br>`[Name / ID]` | **Policy-Gradient REINFORCE (PyTorch):** Built 14-dim `encode_state`, `PolicyNetwork` (`14-64-64-4`), discounted MC returns, scale-only return normalization fix, gradient clipping (`1.0`), and `.pt` checkpointing. | `src/agents/reinforce.py`, `tests/test_reinforce.py` (`15` unit tests), `results/checkpoints/reinforce_seed42..46.pt`, Report §§3.3 & 6.2 | Verified (`100%` success on 5/5 seeds, `15/15` tests pass) |
-| **Member 5**<br>`[Name / ID]` | **Unified Evaluation, Bonus Variants, Pygame Studio & Final Integration:** Built global seeding, held-out evaluator, 300-DPI plot suite, unfamiliar variants benchmark, interactive Pygame GUI Studio, report PDF, and presentation deck. | `src/utils/seeding.py`, `src/eval/`, `src/viz/plots.py`, `src/env/variants.py`, `src/gui/`, `scripts/`, `tests/test_integration.py`, `report/AIE322_Report.pdf`, `docs/presentation_slides.pdf` | Verified (`68/68` total tests & `verify_outputs()` pass) |
+| Team Member | Student ID | Assigned Responsibilities & Scope | Concrete Deliverables & Evidence | Verification Status |
+| :--- | :---: | :--- | :--- | :---: |
+| **Mohammed Ayman** | `23101455` | **Environment & MDP Design (Issue #1), Dynamic Programming (Issue #2), Bonus Robustness Challenge (Issue #8), Native Pygame Studio & Final Submission (Issue #7):** Designed canonical 6×6 Gridworld, 144-state bitmask MDP, `P[s][a]` transition kernel, `docs/mdp_spec.md`, synchronous `ValueIterationAgent`, 3 single-factor unseen bonus variants + frozen 6,000-ep evaluation runner + failure-case extractor, 3-tab Pygame RL Studio, final report PDF, and presentation slide deck. | `src/env/gridworld.py`, `src/env/variants.py`, `docs/mdp_spec.md`, `src/agents/value_iteration.py`, `src/gui/app.py`, `src/gui/theme.py`, `scripts/run_bonus_robustness.py`, `scripts/run_gui.py`, `scripts/build_pdfs.py`, `tests/test_env.py`, `tests/test_value_iteration.py`, `tests/test_bonus_variants.py`, `tests/test_integration.py`, `report/AIE322_Report.md/.pdf`, `docs/presentation_slides.pdf`, `docs/CONTRIBUTION_LOG.md`, `README.md` | Verified (`31` env + `7` VI + `2` bonus + `5` integration/GUI tests pass; `6,000`-ep frozen bonus verified) |
+| **Jana Hegazy** | `23101377` | **Model-Free Tabular Q-Learning (Issue #4), PyTorch REINFORCE (Issue #5), Multi-Seed Evaluation, Seeding & Visualization Pipeline (Issue #6):** Implemented model-free TD(0) `QLearningAgent` with `_NoPEnv` guard & random tie-breaking, PyTorch `PolicyNetwork` (`14→64→64→4`) & `REINFORCEAgent` with scale-only return normalization and gradient clipping, global seeding & disjoint-seed enforcement, unified greedy evaluator, metrics aggregation, 300-DPI Matplotlib figure suite, and canonical 5-seed experiment runner. | `src/agents/q_learning.py`, `src/agents/reinforce.py`, `src/utils/seeding.py`, `src/eval/evaluate.py`, `src/eval/metrics.py`, `src/viz/plots.py`, `scripts/run_experiments.py`, `tests/test_q_learning.py`, `tests/test_reinforce.py`, `results/checkpoints/*.{npz,pt}`, `results/comparison_summary.csv`, `results/eval_per_seed.csv`, `results/training_curves.json`, `results/figures/*.png` | Verified (`11` Q-Learning + `15` REINFORCE tests pass; `verify_outputs()` & all 10 figures verified; total suite **`71/71 passed`**) |

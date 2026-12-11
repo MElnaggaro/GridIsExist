@@ -11,6 +11,7 @@ Design, implement, evaluate, and compare **three from-scratch Reinforcement Lear
 1. **Dynamic Programming:** **Value Iteration** (model-based planning via transition table `P`).
 2. **Temporal-Difference Learning:** **Tabular Q-Learning** (model-free, off-policy value control).
 3. **Policy-Based Learning:** **REINFORCE** (model-free Monte Carlo Policy Gradient with PyTorch).
+4. **Optional Advanced Bonus Challenge (Up to +5 Points — Official Rubric §6):** Held-out robustness evaluation of the **frozen** trained policies across three controlled, single-factor unseen environment variants — **(i) Starting-State Distribution Shift**, **(ii) Stochastic Transition Dynamics**, and **(iii) Modified Reward Schedule** — with zero retraining, fine-tuning, or re-planning.
 
 ### Official Course Context & Policy Flags
 - **Course Materials Verified:** Based on inspection of the 5 AIE322 lab notebooks (`Lab1_CartPole`, `Lab2-Atari-SpaceInvaders`, `Lab4_Frozen_Lake_as_a_Markov_Decision_Process`, `Lab5_-_Bellman_Equation`, `Lab6_-_DynamicProgramming`) and `Fall 2026 AIE322 Advanced Machine Learning Project.pdf`:
@@ -67,7 +68,8 @@ advanced-ML/
 │   ├── __init__.py
 │   ├── env/
 │   │   ├── __init__.py
-│   │   └── gridworld.py                # GridworldEnv + P[s][a] transition model (Issue #1 - M1)
+│   │   ├── gridworld.py                # GridworldEnv + P[s][a] transition model (Issue #1 - M1)
+│   │   └── variants.py                 # 3 single-factor unseen variants for Bonus (Issue #8)
 │   ├── agents/
 │   │   ├── __init__.py
 │   │   ├── value_iteration.py          # Value Iteration solver (Issue #2 - M1)
@@ -77,16 +79,21 @@ advanced-ML/
 │   │   └── __init__.py
 │   └── experiments/
 │       ├── __init__.py
-│       └── run_experiments.py          # Unified 5-seed train + 100-ep eval + plots (Issue #6 - M2)
+│       ├── run_experiments.py          # Unified 5-seed train + 100-ep eval + plots (Issue #6 - M2)
+│       └── run_bonus_robustness.py     # Frozen-policy held-out robustness runner (Issue #8)
 ├── tests/
 │   ├── test_env.py                     # Gridworld & P[s][a] unit tests (Issue #1 - M1)
 │   ├── test_value_iteration.py         # Value Iteration unit tests (Issue #2 - M1)
 │   ├── test_q_learning.py              # Q-Learning unit tests (Issue #4 - M2)
-│   └── test_reinforce.py               # REINFORCE unit tests (Issue #5 - M2)
+│   ├── test_reinforce.py               # REINFORCE unit tests (Issue #5 - M2)
+│   └── test_bonus_variants.py          # Variant compatibility & frozen-policy tests (Issue #8)
 ├── results/
 │   ├── metrics.csv                     # Summary & per-seed metrics table (Issue #6 - M2)
 │   ├── metrics.json                    # Full raw metrics, curves & runtime logs (Issue #6 - M2)
-│   └── figures/                        # All required plots & heatmaps (Issue #6 - M2)
+│   ├── bonus_config.json               # Exact variant configs, seeds & frozen metadata (Issue #8)
+│   ├── bonus_robustness_per_seed.csv   # Raw per-seed eval across baseline + 3 variants (Issue #8)
+│   ├── bonus_robustness_summary.csv    # Mean, std, 95% CI & baseline deltas (Issue #8)
+│   └── figures/                        # All required plots, heatmaps & bonus charts (Issues #6, #8)
 ├── report/
 │   ├── report.md                       # Final technical report source (Issue #3 - M1)
 │   └── report.pdf                      # Compiled PDF report (Issue #3 - M1)
@@ -416,6 +423,79 @@ Build a unified, reproducible experimental pipeline to train, evaluate, log, and
 
 ---
 
+### ISSUE #8 (BONUS) — `[Bonus] Held-Out Robustness Evaluation Under Unseen Environment Variants`
+
+- **Milestone:** Milestone 3 — Evaluation, Bonus Robustness & Final Submission
+- **Sole Assignee:** **Member 2** *(or designated Bonus Owner)*
+- **Labels:** `bonus`, `robustness`, `evaluation`, `experiments`, `visualization`
+- **Dependencies:** **Blocked by Issues #1, #2, #4, #5, and #6** *(must load the frozen trained policies from the original canonical environment; feeds into Issue #3/#7 Final Report & Presentation).*
+- **Rubric Value:** Optional Advanced Bonus Challenge — **up to +5 points** (Official AIE322 Project PDF §6).
+
+#### Objective
+Conduct a strict **held-out robustness experiment** (not a second training task) to test whether the three trained RL agents (**Value Iteration**, **Tabular Q-Learning**, and **REINFORCE**) retain performance when the 6×6 Gridworld changes along three isolated, unseen factors never experienced during training or hyperparameter selection.
+
+#### Mandatory Procedure & Technical Requirements (PDF §6 a–e)
+- **(a) Train on the Original Game Only (≥ 5 Seeds per Method):**
+  - All agents are trained strictly on the canonical 6×6 Gridworld (`GridworldEnv`) using **5 independent training seeds** (`[42, 43, 44, 45, 46]`).
+  - For **Value Iteration** (deterministic DP), record all 5 seed-aligned runs (explicitly noting that deterministic synchronous VI yields identical $V^*$ and $\pi^*$ across seeds, i.e., zero training-seed variance) so all three methods share an identical 5-seed evaluation schema.
+- **(b) Three Single-Factor Held-Out Variants (Change Exactly One Factor at a Time):**
+  - Keep observation space (`state_id in 0..143` / 14-dim feature vector), action space (`0..3`), `max_steps = 60`, and success criterion (`terminated == True` at Goal `(5, 5)`) **100% compatible** with the trained agents.
+  - **Never** use any variant for training, tuning, or checkpoint selection.
+  - **Variant 1 — Starting-State Distribution Shift (`variant_start_dist`):**
+    - *Changed factor:* Replace fixed start `(0, 0)` with uniform random sampling over all valid walkable non-terminal start cells (excluding obstacles, goal, and uncollected collectible coordinates — or all non-goal walkable cells, explicitly documented in `bonus_config.json`).
+    - *Unchanged:* Deterministic transitions and canonical reward schedule.
+  - **Variant 2 — Transition Dynamics Shift (`variant_transition_slip`):**
+    - *Changed factor:* Stochastic action slip with probability $p = 0.20$: with probability $1 - p$ the intended action executes; with probability $p$ a uniformly random action (or perpendicular slip) executes instead.
+    - *Unchanged:* Fixed start `(0, 0)` and canonical reward schedule.
+  - **Variant 3 — Reward Schedule Shift (`variant_reward_shift`):**
+    - *Changed factor:* Reduce one reward type — reduce `collectible_reward` from `+2.0` to `+0.0` (or `+0.2`, keeping `goal_reward = +10.0`, `step_reward = -0.1`, `collision_reward = -0.5` untouched).
+    - *Unchanged:* Fixed start `(0, 0)` and deterministic transition dynamics.
+    - *Why this design is insightful:* Reducing the collectible reward tests whether agents over-committed to the 12-step `C0` detour (`+9.00` when `C0 = 0.0`) lose to shorter direct-path policies (`+9.10`), directly probing method ranking inversion!
+- **(c) Strictly Freeze and Test (Zero Retraining, Fine-Tuning, or Re-Planning):**
+  - Load frozen checkpoints saved from the original canonical training runs (`results/checkpoints/`).
+  - **Strictly forbidden:** Do **not** retrain, fine-tune, update Q-tables/weights, or re-run Value Iteration (`solve()`) on any test variant.
+  - Evaluate all three frozen methods on **4 conditions** (`original_baseline`, `variant_start_dist`, `variant_transition_slip`, `variant_reward_shift`) using **≥ 100 held-out episodes per training seed per condition** (e.g., `100` episodes × `5` seeds = `500` episodes per method per condition on disjoint held-out seeds `20000..20099`).
+  - Keep `max_steps = 60` and success definition (`terminated == True`, never `truncated`) identical across all conditions.
+- **(d) Statistical Performance Analysis & Baseline Deltas:**
+  - Report **mean episode return** and **goal-reaching success rate** with **standard deviation (`std`) and 95% Confidence Interval (`95% CI`)** for every `(method, condition)` pair.
+  - Compute and report the exact **performance change relative to the original baseline**:
+    - $\Delta \text{Return} = \bar{R}_{\text{variant}} - \bar{R}_{\text{baseline}}$ (and % change)
+    - $\Delta \text{Success} = \bar{S}_{\text{variant}} - \bar{S}_{\text{baseline}}$ (in percentage points)
+  - Generate clear tables (`results/bonus_robustness_summary.csv`) and publication-grade 300-DPI plots (`results/figures/bonus_robustness_comparison.png` and `results/figures/bonus_robustness_deltas.png`).
+- **(e) Robustness Discussion, Failure Cases & Full Reproducibility:**
+  - Analyze which method is most robust overall and per variant.
+  - Explicitly document **whether the method ranking changes** across the 3 unseen variants compared to the canonical baseline.
+  - Extract and analyze **at least two concrete failure cases** (logged trajectories/states showing *why* a frozen policy fails — e.g., unvisited upper-right start state under `variant_start_dist` causing a loop/truncation; off-corridor slip collision trap under `variant_transition_slip`; suboptimal detour cost under `variant_reward_shift`).
+  - Save complete reproducibility artifacts: runnable evaluation script, `results/bonus_config.json` (variant parameters, training seeds, eval seeds, checkpoint paths), raw per-seed CSV, aggregated summary CSV, failure-case trace JSON, and figures.
+
+#### Detailed Task Checklist
+- [ ] **8.1** Implement/refine the three single-factor held-out variants in `src/env/variants.py` (`variant_start_dist`, `variant_transition_slip`, `variant_reward_shift`) ensuring exact interface compatibility and single-factor isolation.
+- [ ] **8.2** Write unit tests in `tests/test_bonus_variants.py` verifying: (1) each variant changes **only** its designated factor, (2) observation/action spaces and `max_steps=60` are unchanged, (3) frozen policies are never mutated during evaluation (`Q`, `V`, `policy`, and PyTorch `state_dict` checksums remain bit-identical before vs. after evaluation).
+- [ ] **8.3** Implement reproducible frozen-policy evaluation runner (`scripts/run_bonus_robustness.py`) loading all 5-seed checkpoints for VI, Q-Learning, and REINFORCE, evaluating `100` held-out episodes per training seed per condition (`500` episodes/method/condition) with zero retraining/re-planning.
+- [ ] **8.4** Compute and export `results/bonus_config.json`, `results/bonus_robustness_per_seed.csv`, `results/bonus_robustness_summary.csv` (mean, std, 95% CI, $\Delta \text{Return}$, $\Delta \text{Success}$, and method rank per condition), and `results/bonus_failure_cases.json` (≥ 2 concrete failure trajectories).
+- [ ] **8.5** Generate 300-DPI visualizations in `results/figures/`: (1) grouped Return & Success Rate comparison across baseline + 3 variants with error bars/95% CI, and (2) baseline-delta ($\Delta$) robustness drop chart / heatmap.
+- [ ] **8.6** Integrate the complete Bonus Robustness subsection (tables, plots, ranking-shift analysis, ≥ 2 concrete failure cases, and reproducibility instructions) into `report/AIE322_Report.md/.pdf`, `docs/presentation_slides.pdf`, and `README.md`.
+
+#### Deliverables
+- `src/env/variants.py` (3 single-factor variants: start distribution, transition dynamics, reward schedule)
+- `tests/test_bonus_variants.py`
+- `scripts/run_bonus_robustness.py`
+- `results/bonus_config.json`
+- `results/bonus_robustness_per_seed.csv`
+- `results/bonus_robustness_summary.csv`
+- `results/bonus_failure_cases.json`
+- `results/figures/bonus_robustness_comparison.png` & `results/figures/bonus_robustness_deltas.png`
+- Dedicated Bonus Robustness section in the final report, slides, and README.
+
+#### Acceptance Criteria
+- All three variants alter **strictly one factor at a time** (start distribution, transition dynamics, reward schedule) with 100% compatible observation/action interfaces.
+- Zero retraining, fine-tuning, or re-planning occurs on any test variant (verified programmatically by frozen-weight/table invariance tests).
+- At least `5` training seeds per method × `100` held-out evaluation episodes per seed per condition are recorded cleanly.
+- Summary tables and plots report mean, std/95% CI, and explicit performance deltas ($\Delta$) against the original baseline.
+- Report explains overall robustness, method ranking changes across conditions, and at least two concrete logged failure cases, with full one-command reproducibility.
+
+---
+
 ## 5. Issue Dependencies & Execution Order
 
 ```text
@@ -430,8 +510,11 @@ Milestone 1: Environment & DP
          └──────────────────────────┴──────────────────────────┘
                                     │
                                     ▼
-Milestone 3: Eval & Submission
+Milestone 3: Eval, Bonus & Submission
                      [Issue #6: Train, Eval & Viz] (Member 2)
+                                    │
+                                    ▼
+              [Issue #8 (Bonus): Unseen Robustness Eval] (Member 2)
                                     │
                                     ▼
                      [Issue #3: Integration & Report] (Member 1)
@@ -440,11 +523,12 @@ Milestone 3: Eval & Submission
 | Issue | Sole Assignee | Milestone | Hard Blockers (Must Finish First) | Unblocks |
 | :--- | :--- | :--- | :--- | :--- |
 | **#1** | Member 1 | Milestone 1 | None | #2, #4, #5, #6 (scaffolding), #3 (drafting) |
-| **#2** | Member 1 | Milestone 1 | #1 | #6, #3 |
-| **#4** | Member 2 | Milestone 2 | #1 | #6, #3 |
-| **#5** | Member 2 | Milestone 2 | #1 | #6, #3 |
-| **#6** | Member 2 | Milestone 3 | #1, #2, #4, #5 | #3 (final results & integration) |
-| **#3** | Member 1 | Milestone 3 | #1, #2, #4, #5, #6 *(for final completion)* | Final Project Submission |
+| **#2** | Member 1 | Milestone 1 | #1 | #6, #8, #3 |
+| **#4** | Member 2 | Milestone 2 | #1 | #6, #8, #3 |
+| **#5** | Member 2 | Milestone 2 | #1 | #6, #8, #3 |
+| **#6** | Member 2 | Milestone 3 | #1, #2, #4, #5 | #8 (frozen checkpoints), #3 (final results & integration) |
+| **#8 (Bonus)** | Member 2 | Milestone 3 | #1, #2, #4, #5, #6 *(frozen models)* | #3 (bonus report section & slides) |
+| **#3** | Member 1 | Milestone 3 | #1, #2, #4, #5, #6, #8 *(for final completion)* | Final Project Submission |
 
 ---
 
@@ -456,9 +540,9 @@ Milestone 3: Eval & Submission
 2. **Milestone 2 — RL Algorithms**
    - **Issues:** Issue #4 (Member 2), Issue #5 (Member 2)
    - **Goal:** Working, unit-tested from-scratch Tabular Q-Learning and PyTorch REINFORCE agents interacting through `GridworldEnv`.
-3. **Milestone 3 — Evaluation and Final Submission**
-   - **Issues:** Issue #6 (Member 2), Issue #3 (Member 1)
-   - **Goal:** Multi-seed reproducible experiments (`metrics.csv`, `metrics.json`, `figures/`), full repo integration, `README.md`, `report/report.pdf`, `presentation/`, and `docs/contribution_log.md`.
+3. **Milestone 3 — Evaluation, Bonus Robustness, and Final Submission**
+   - **Issues:** Issue #6 (Member 2), Issue #8 Bonus (Member 2), Issue #3 (Member 1)
+   - **Goal:** Multi-seed reproducible experiments (`metrics.csv`, `metrics.json`, `figures/`), strict frozen-policy robustness benchmark across 3 single-factor unseen variants (`bonus_robustness_*.csv`, `bonus_config.json`, failure-case logs, plots), full repo integration, `README.md`, `report/report.pdf`, `presentation/`, and `docs/contribution_log.md`.
 
 ---
 
@@ -516,6 +600,8 @@ Even with hard blockers from Issue #1 and Issue #6, the two students avoid idle 
    - *Mitigation:* Because deterministic policies on a deterministic 6×6 map produce identical returns across evaluation seeds `10000..10099`, report `mean ± std` **across the 5 independent training seeds** and note deterministic rollout behavior explicitly in `report/report.md`.
 6. **Report Section vs. Official PDF Rubric Mismatch (Issue #3):**
    - *Mitigation:* Follow Issue #3's 7 report sections while explicitly including **Limitations, References, and the Team Contribution Table** inside Section 7 (and `docs/contribution_log.md`) so the report satisfies both Issue #3 and PDF Page 3.
+7. **Accidental Re-Planning, Weight Mutation, or Multi-Factor Contamination in Bonus Robustness (Issue #8):**
+   - *Mitigation:* Enforce single-factor isolation in `tests/test_bonus_variants.py`, assert cryptographic/array equality of `V`, `Q`, `policy`, and PyTorch `state_dict` before and after evaluation, prohibit calling `solve()`/`train()`/`update()` inside `run_bonus_robustness.py`, and keep variant evaluation seeds strictly separate from training/tuning.
 
 ### Recommended Two-Person Git Workflow
 - Protect `main`; work on issue-scoped branches (`feat/1-gridworld-env`, `feat/2-value-iteration`, `feat/4-q-learning`, `feat/5-reinforce`, `feat/6-evaluation`, `docs/3-integration-report`).
@@ -533,5 +619,6 @@ Verify every item below before final submission (cross-checked against Issues #1
 - [ ] **Issue #4 (Member 2):** `src/agents/q_learning.py` from scratch (no `env.P`, `(144,4)` table, tie-breaking, truncation handling), `tests/test_q_learning.py` passing.
 - [ ] **Issue #5 (Member 2):** `src/agents/reinforce.py` from scratch (14-dim input, `64-64-4` logits MLP, `Categorical`, `grad_clip=1.0`), `tests/test_reinforce.py` passing.
 - [ ] **Issue #6 (Member 2):** `src/evaluation/` & `src/experiments/run_experiments.py` executed cleanly over seeds `[42..46]` and eval seeds `10000..10099`; `results/metrics.csv`, `results/metrics.json`, and all 6 required plots in `results/figures/` verified.
+- [ ] **Issue #8 — Bonus Robustness (Member 2):** 3 single-factor held-out variants (start distribution, transition slip, reward schedule) evaluated strictly on frozen 5-seed policies (`≥ 100` eps/seed/condition, zero retraining/re-planning); `bonus_config.json`, `bonus_robustness_*.csv` (mean, std/95% CI, baseline $\Delta$), `bonus_failure_cases.json` (≥ 2 failure cases), and bonus plots verified and integrated into the report.
 - [ ] **Issue #3 (Member 1):** Full repo integrated; `README.md`, `report/report.md`, `report/report.pdf` (7 sections + limitations/references/contribution table), `presentation/`, and `docs/contribution_log.md` complete.
 - [ ] **Defense Readiness (Both):** Mock Q&A completed so both Member 1 and Member 2 can independently explain the MDP, Value Iteration, Q-Learning, REINFORCE, and experimental results.

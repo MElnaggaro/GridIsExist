@@ -1,19 +1,27 @@
-"""Modified ("unfamiliar") versions of the canonical Gridworld for the bonus robustness test.
+"""Held-out unseen environment variants for the AIE322 Bonus Robustness Challenge (§6).
 
-Agents are always *trained* on the canonical map. These variants are only used at
-evaluation time to measure how the frozen policies cope with changes they never saw:
+Agents are trained strictly on the canonical 6x6 Gridworld (:class:`GridworldEnv`).
+At evaluation time, frozen policies are tested—without retraining, fine-tuning, or
+re-planning—on three controlled, **single-factor** held-out variants:
 
-* ``slip_10`` / ``slip_20``  - stochastic dynamics: with probability ``p`` the chosen
-  action is replaced by a uniformly random action (the agent "slips").
-* ``random_start``           - every episode starts on a random walkable cell instead
-  of ``(0, 0)`` (tests coverage of the state space, not just the training path).
-* ``blocked_corridor``       - an extra obstacle at ``(4, 2)`` cuts the left-hand route
-  to the goal that the trained agents use, so a detour through the right side is needed.
+1. ``variant_start_dist``      (Factor i: Starting-State Distribution)
+   Uniform random valid non-terminal walkable start cell instead of ``(0, 0)``.
+   Transition dynamics and reward schedule remain identical to canonical.
 
-``VariantGridworldEnv`` keeps the exact same state encoding, action space and reward
-rules as :class:`GridworldEnv`. Its transition model ``P`` is rebuilt to match the
-variant (including slip probabilities), so a model-based planner such as Value
-Iteration can *re-plan* on the changed game, while the model-free agents cannot.
+2. ``variant_transition_slip`` (Factor ii: Transition Dynamics)
+   Stochastic action slip (``slip_prob = 0.20``): with probability ``0.80`` the
+   intended action executes; with probability ``0.20`` a uniformly random action
+   executes instead. Start cell ``(0, 0)`` and rewards remain canonical.
+
+3. ``variant_reward_shift``    (Factor iii: Reward Schedule)
+   Reduced collectible bonus (``collectible_reward = 0.0`` instead of ``+2.0``;
+   goal ``+10.0``, step ``-0.1``, collision ``-0.5`` unchanged). Start cell
+   ``(0, 0)`` and deterministic transitions remain canonical.
+
+All variants preserve the exact 144-state observation encoding, 4-action space,
+``max_steps = 60`` horizon, and terminal goal success rule (``terminated == True``
+at ``(5, 5)``). Extra interactive sandbox presets (``slip_10``, ``blocked_corridor``)
+are also retained for live Pygame Studio demonstrations.
 """
 
 from __future__ import annotations
@@ -31,37 +39,101 @@ from src.env.gridworld import (
 
 Cell = Tuple[int, int]
 
+# Official Bonus Challenge (§6) evaluation conditions: baseline + 3 single-factor variants.
+BONUS_CONDITIONS: Tuple[str, ...] = (
+    "original_baseline",
+    "variant_start_dist",
+    "variant_transition_slip",
+    "variant_reward_shift",
+)
+
 VARIANTS: Dict[str, Dict[str, Any]] = {
+    # ---- Official Section 6 Bonus Conditions ----
+    "original_baseline": {
+        "label": "Original Baseline",
+        "short_label": "Baseline",
+        "changed_factor": "None (canonical training environment)",
+        "description": "Original deterministic 6x6 Gridworld, fixed start (0,0), canonical rewards.",
+        "official_bonus": True,
+        "kwargs": {},
+    },
+    "variant_start_dist": {
+        "label": "Variant 1: Start Shift",
+        "short_label": "V1: Start Dist",
+        "changed_factor": "Starting-state distribution (uniform random valid walkable start)",
+        "description": "Start sampled uniformly from valid non-terminal walkable cells; dynamics & rewards unchanged.",
+        "official_bonus": True,
+        "kwargs": {"random_start": True},
+    },
+    "variant_transition_slip": {
+        "label": "Variant 2: Slippery (20%)",
+        "short_label": "V2: Slip 20%",
+        "changed_factor": "Transition dynamics (20% stochastic action slip)",
+        "description": "With p=0.20 the action is replaced by a uniform random action; start & rewards unchanged.",
+        "official_bonus": True,
+        "kwargs": {"slip_prob": 0.20},
+    },
+    "variant_reward_shift": {
+        "label": "Variant 3: Reward Shift (C=0)",
+        "short_label": "V3: Reward (C=0)",
+        "changed_factor": "Reward schedule (collectible_reward reduced from +2.0 to 0.0)",
+        "description": "Collectible bonus reduced from +2.0 to 0.0; start (0,0) & deterministic dynamics unchanged.",
+        "official_bonus": True,
+        "kwargs": {
+            "reward_config": {
+                "goal_reward": 10.0,
+                "collectible_reward": 0.0,
+                "step_reward": -0.1,
+                "collision_reward": -0.5,
+            }
+        },
+    },
+    # ---- Backward-compatible aliases & Pygame sandbox presets ----
     "canonical": {
         "label": "Canonical map",
-        "description": "The training environment, unchanged (reference).",
+        "short_label": "Canonical",
+        "changed_factor": "None",
+        "description": "The canonical training environment, unchanged.",
+        "official_bonus": False,
         "kwargs": {},
+    },
+    "random_start": {
+        "label": "Random start",
+        "short_label": "Random Start",
+        "changed_factor": "Starting-state distribution",
+        "description": "Each episode starts on a random walkable cell instead of (0, 0).",
+        "official_bonus": False,
+        "kwargs": {"random_start": True},
     },
     "slip_10": {
         "label": "Slippery 10%",
+        "short_label": "Slip 10%",
+        "changed_factor": "Transition dynamics (p=0.10)",
         "description": "With probability 0.10 the action is replaced by a random action.",
+        "official_bonus": False,
         "kwargs": {"slip_prob": 0.10},
     },
     "slip_20": {
         "label": "Slippery 20%",
+        "short_label": "Slip 20%",
+        "changed_factor": "Transition dynamics (p=0.20)",
         "description": "With probability 0.20 the action is replaced by a random action.",
+        "official_bonus": False,
         "kwargs": {"slip_prob": 0.20},
     },
-    "random_start": {
-        "label": "Random start",
-        "description": "Each episode starts on a random walkable cell instead of (0, 0).",
-        "kwargs": {"random_start": True},
-    },
     "blocked_corridor": {
-        "label": "Blocked corridor",
-        "description": "Extra obstacle at (4, 2) blocks the left route to the goal.",
+        "label": "Blocked corridor (4,2)",
+        "short_label": "Blocked (4,2)",
+        "changed_factor": "Layout obstacle at (4,2) (sandbox preset)",
+        "description": "Extra obstacle at (4, 2) blocks the southern corridor to the goal.",
+        "official_bonus": False,
         "kwargs": {"extra_obstacles": [(4, 2)]},
     },
 }
 
 
 class VariantGridworldEnv(GridworldEnv):
-    """Gridworld with optional slip noise, random starts and extra obstacles."""
+    """Gridworld supporting single-factor unseen perturbations (start, slip, rewards, walls)."""
 
     def __init__(
         self,
@@ -85,7 +157,7 @@ class VariantGridworldEnv(GridworldEnv):
             self.obstacles = OBSTACLES | self.extra_obstacles
             if not self.is_goal_reachable():
                 raise ValueError("Extra obstacles make the goal or a collectible unreachable")
-        # Rebuild P so it reflects extra obstacles and slip probabilities.
+        # Rebuild P so it reflects extra obstacles, reward overrides, and slip probabilities.
         self.build_transition_model()
 
     # ------------------------------------------------------------------ model
@@ -113,7 +185,7 @@ class VariantGridworldEnv(GridworldEnv):
 
     # ------------------------------------------------------------------ interaction
     def start_cells(self) -> List[Cell]:
-        """Cells an episode may start on when ``random_start`` is enabled."""
+        """Valid non-terminal walkable cells sampled when ``random_start`` is enabled."""
         return sorted(
             cell
             for cell in self.reachable_cells()
@@ -148,14 +220,18 @@ class VariantGridworldEnv(GridworldEnv):
 
 
 def make_env(
-    variant: str = "canonical",
+    variant: str = "original_baseline",
     max_steps: int = 60,
     reward_config: Optional[Union[RewardConfig, Dict[str, float]]] = None,
 ) -> GridworldEnv:
-    """Build the canonical env (plain :class:`GridworldEnv`) or one of :data:`VARIANTS`."""
+    """Build the canonical env or one of the configured variants in :data:`VARIANTS`."""
     if variant not in VARIANTS:
         raise KeyError(f"Unknown variant {variant!r}; choose from {sorted(VARIANTS)}")
-    kwargs = VARIANTS[variant]["kwargs"]
+    kwargs = dict(VARIANTS[variant]["kwargs"])
+    variant_rc = kwargs.pop("reward_config", None)
+    effective_rc = variant_rc if variant_rc is not None else reward_config
+    if not kwargs and effective_rc is None:
+        return GridworldEnv(max_steps=max_steps)
     if not kwargs:
-        return GridworldEnv(max_steps=max_steps, reward_config=reward_config)
-    return VariantGridworldEnv(max_steps=max_steps, reward_config=reward_config, **kwargs)
+        return GridworldEnv(max_steps=max_steps, reward_config=effective_rc)
+    return VariantGridworldEnv(max_steps=max_steps, reward_config=effective_rc, **kwargs)

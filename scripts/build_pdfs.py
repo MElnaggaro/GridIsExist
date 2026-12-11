@@ -513,24 +513,22 @@ code {{
   <div class="kpi-row" style="max-width: 11.2in;">
     <div class="kpi"><div class="val" style="color:#38bdf8;">144 States</div><div class="lbl">6×6 Grid × 4 Collectible Masks</div></div>
     <div class="kpi"><div class="val">3 Paradigms</div><div class="lbl">DP • Tabular TD • Policy Gradient</div></div>
-    <div class="kpi"><div class="val" style="color:#f59e0b;">68 / 68</div><div class="lbl">Automated Pytest Unit &amp; GUI Tests</div></div>
-    <div class="kpi"><div class="val" style="color:#a78bfa;">100%</div><div class="lbl">Goal-Reaching Rate Across All Seeds</div></div>
+    <div class="kpi"><div class="val" style="color:#f59e0b;">71 / 71</div><div class="lbl">Automated Pytest Unit &amp; GUI Tests</div></div>
+    <div class="kpi"><div class="val" style="color:#a78bfa;">6,000 Eps</div><div class="lbl">Frozen §6 Bonus Robustness Eval</div></div>
   </div>
-  <div class="card" style="max-width: 11.2in; padding: 12px 18px;">
-    <p style="font-size: 11pt; margin:0; color:#e2e8f0;">
-      <b>5-Member Project Team:</b> &nbsp;
-      Member 1 <code>[Name/ID]</code> (MDP Env) &nbsp;•&nbsp;
-      Member 2 <code>[Name/ID]</code> (Value Iteration) &nbsp;•&nbsp;
-      Member 3 <code>[Name/ID]</code> (Q-Learning) &nbsp;•&nbsp;
-      Member 4 <code>[Name/ID]</code> (REINFORCE) &nbsp;•&nbsp;
-      Member 5 <code>[Name/ID]</code> (Evaluation, Bonus &amp; Pygame Studio)
+  <div class="card" style="max-width: 11.2in; padding: 14px 20px;">
+    <p style="font-size: 11.8pt; margin:0; color:#e2e8f0;">
+      <b>Project Team:</b> &nbsp;
+      <b>Mohammed Ayman</b> (<code>23101455</code>) — MDP Env, Value Iteration, §6 Bonus Robustness, Pygame Studio &amp; Integration
+      &nbsp;&nbsp;|&nbsp;&nbsp;
+      <b>Jana Hegazy</b> (<code>23101377</code>) — Tabular Q-Learning, PyTorch REINFORCE, 5-Seed Evaluation &amp; 300-DPI Visualization
     </p>
   </div>
 </section>
 
 <!-- SLIDE 2: OBJECTIVES & PROBLEM -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">1 • Project Problem &amp; Objectives</span><span class="slide-num">02 / 12</span></div>
+  <div class="topbar"><span class="kicker">1 • Project Problem &amp; Objectives</span><span class="slide-num">02 / 13</span></div>
   <h2>Comparing Three Fundamental RL Paradigms on One Shared Game</h2>
   <div class="grid-3" style="margin-top: 8px;">
     <div class="card card-emerald">
@@ -563,13 +561,13 @@ code {{
   </div>
   <div class="card" style="margin-top: 16px;">
     <h3>End-to-End Engineering Goals</h3>
-    <p>1) Shared canonical 6×6 environment &amp; reward contract &nbsp;•&nbsp; 2) Disjoint 5-seed training vs. 100-episode held-out evaluation &nbsp;•&nbsp; 3) Bonus robustness testing on 4 unfamiliar environment perturbations &nbsp;•&nbsp; 4) Interactive native <b>Pygame RL Studio</b>.</p>
+    <p>1) Shared canonical 6×6 environment &amp; reward contract &nbsp;•&nbsp; 2) Disjoint 5-seed training vs. 100-episode held-out evaluation &nbsp;•&nbsp; 3) Official §6 Bonus robustness across 3 single-factor unseen variants (strictly frozen) &nbsp;•&nbsp; 4) Native <b>Pygame RL Studio</b>.</p>
   </div>
 </section>
 
 <!-- SLIDE 3: GAME & PYGAME STUDIO -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">2 • Custom 6×6 Gridworld &amp; Native Pygame Studio</span><span class="slide-num">03 / 12</span></div>
+  <div class="topbar"><span class="kicker">2 • Custom 6×6 Gridworld &amp; Native Pygame Studio</span><span class="slide-num">03 / 13</span></div>
   <div class="grid-2">
     <div style="display:flex; flex-direction:column; gap:14px;">
       <div class="card">
@@ -598,7 +596,7 @@ code {{
 
 <!-- SLIDE 4: FORMAL MDP -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">3 • Formal MDP Formulation</span><span class="slide-num">04 / 12</span></div>
+  <div class="topbar"><span class="kicker">3 • Formal MDP Formulation</span><span class="slide-num">04 / 13</span></div>
   <h2>Preserving the Markov Property with Collectible Bitmasks</h2>
   <div class="grid-2">
     <div class="card">
@@ -627,8 +625,8 @@ code {{
 
 <!-- SLIDE 5: ARCHITECTURE -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">4 • Software Architecture &amp; Verification</span><span class="slide-num">05 / 12</span></div>
-  <h2>Clean Modular Design Backed by 68 Automated Tests</h2>
+  <div class="topbar"><span class="kicker">4 • Software Architecture &amp; Verification</span><span class="slide-num">05 / 13</span></div>
+  <h2>Clean Modular Design Backed by 71 Automated Tests</h2>
   <div class="grid-2">
     <div class="card">
       <h3>Repository Modules</h3>
@@ -636,7 +634,7 @@ code {{
         <li><code>src/env/</code> — <code>GridworldEnv</code> (shared <code>_compute_transition</code> kernel) &amp; <code>VariantGridworldEnv</code> (slip, random start, extra walls).</li>
         <li><code>src/agents/</code> — <code>ValueIterationAgent</code>, <code>QLearningAgent</code>, <code>REINFORCEAgent</code> with unified <code>select_action</code>, <code>save</code>, <code>load</code> &amp; CLI runners.</li>
         <li><code>src/eval/</code> &amp; <code>src/utils/seeding.py</code> — unified greedy rollout evaluator, metrics aggregator &amp; disjoint seed enforcement.</li>
-        <li><code>src/viz/plots.py</code> — builds all 9 figures (300 DPI) strictly from disk CSV/JSON outputs.</li>
+        <li><code>src/viz/plots.py</code> — builds all 10 figures (300 DPI) strictly from disk CSV/JSON outputs.</li>
         <li><code>src/gui/</code> — native 3-tab Pygame Studio (Arena, Live Training Lab, Results Gallery).</li>
       </ul>
     </div>
@@ -656,7 +654,7 @@ code {{
 
 <!-- SLIDE 6: VALUE ITERATION -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">5 • Method 1 — Dynamic Programming (Value Iteration)</span><span class="slide-num">06 / 12</span></div>
+  <div class="topbar"><span class="kicker">5 • Method 1 — Dynamic Programming (Value Iteration)</span><span class="slide-num">06 / 13</span></div>
   <div class="grid-2">
     <div class="card card-emerald">
       <h3>Bellman Optimality Backup</h3>
@@ -676,7 +674,7 @@ code {{
 
 <!-- SLIDE 7: Q-LEARNING -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">6 • Method 2 — Model-Free Tabular Q-Learning</span><span class="slide-num">07 / 12</span></div>
+  <div class="topbar"><span class="kicker">6 • Method 2 — Model-Free Tabular Q-Learning</span><span class="slide-num">07 / 13</span></div>
   <div class="grid-2">
     <div class="card card-cyan">
       <h3>Off-Policy TD(0) Learning</h3>
@@ -696,7 +694,7 @@ code {{
 
 <!-- SLIDE 8: REINFORCE -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">7 • Method 3 — PyTorch REINFORCE (Policy Gradient)</span><span class="slide-num">08 / 12</span></div>
+  <div class="topbar"><span class="kicker">7 • Method 3 — PyTorch REINFORCE (Policy Gradient)</span><span class="slide-num">08 / 13</span></div>
   <div class="grid-2">
     <div class="card card-rose">
       <h3>Neural Policy &amp; Return-Scaling Insight</h3>
@@ -715,7 +713,7 @@ code {{
 
 <!-- SLIDE 9: EXPERIMENTAL SETUP -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">8 • Experimental Protocol &amp; Learning Dynamics</span><span class="slide-num">09 / 12</span></div>
+  <div class="topbar"><span class="kicker">8 • Experimental Protocol &amp; Learning Dynamics</span><span class="slide-num">09 / 13</span></div>
   <div class="grid-2">
     <div class="card">
       <h3>Strict Reproducibility Design</h3>
@@ -734,7 +732,7 @@ code {{
 
 <!-- SLIDE 10: CANONICAL RESULTS -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">9 • Quantitative Results &amp; Comparative Analysis</span><span class="slide-num">10 / 12</span></div>
+  <div class="topbar"><span class="kicker">9 • Quantitative Results &amp; Comparative Analysis</span><span class="slide-num">10 / 13</span></div>
   <div class="grid-2" style="grid-template-columns: 0.92fr 1.08fr;">
     <div class="card">
       <h3>Held-Out Summary (<code>comparison_summary.csv</code>)</h3>
@@ -756,45 +754,69 @@ code {{
   </div>
 </section>
 
-<!-- SLIDE 11: BONUS ROBUSTNESS -->
+<!-- SLIDE 11: BONUS ROBUSTNESS (OFFICIAL §6) -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">10 • Bonus Study — Unfamiliar Environment Perturbations</span><span class="slide-num">11 / 12</span></div>
-  <div class="grid-2" style="grid-template-columns: 0.88fr 1.12fr;">
+  <div class="topbar"><span class="kicker">10 • Bonus Challenge (§6) — Strictly Frozen Robustness</span><span class="slide-num">11 / 13</span></div>
+  <div class="grid-2" style="grid-template-columns: 0.86fr 1.14fr;">
     <div class="card">
-      <h3>Generalization Without Re-Training</h3>
+      <h3>3 Single-Factor Variants (5 Seeds × 100 Eps = 500)</h3>
+      <p style="font-size:10.8pt; color:#94a3b8;">Zero retraining, fine-tuning, or re-planning — immutability verified programmatically on held-out seeds <code>20000..20099</code>.</p>
       <ul>
-        <li><b>Slippery 10% &amp; 20%:</b> Frozen VI &amp; Q-Learning keep <b>100% success</b> (<code>+10.21</code> at 20% slip); REINFORCE holds <b>97.4%</b>.</li>
-        <li><b>Random Start Cell:</b> Frozen VI keeps <b>100%</b> (full-table DP!), while Q-Learning (<code>61.2%</code>) &amp; REINFORCE (<code>58.8%</code>) drop in unvisited pockets.</li>
-        <li><b>Blocked Corridor <code>(4,2)</code>:</b> Breaks southern route — Frozen VI &amp; Q-Learning hit <code>0%</code>, REINFORCE gets <b>40%</b> (upper-route seeds bypass <code>(4,2)</code>!), and <b>Re-planned VI gets 100% (+11.70, both collectibles)</b>!</li>
+        <li><b>V1 — Start Dist Shift:</b> Frozen VI stays <b>100% (+11.10)</b>; Q-Learning drops to <code>61.0% (+3.38)</code> &amp; REINFORCE to <code>59.8% (-6.15)</code>.</li>
+        <li><b>V2 — Slippery 20%:</b> VI (<code>+10.22</code>, <b>100%</b>) &amp; Q-Learning (<code>+10.17</code>, <b>100%</b>) dominate; REINFORCE drops to <code>96.8% (+6.59)</code>.</li>
+        <li><b>V3 — Reward Shift (<code>C=0</code>):</b> <b>RANKING INVERSION!</b> Frozen REINFORCE jumps to <b>#1 (+9.08 ± 0.04)</b>, beating VI &amp; Q-Learning (<code>+9.00</code>)!</li>
       </ul>
     </div>
     <div class="fig-box">
-      <img src="{fig}/bonus_robustness.png" alt="Bonus Robustness">
+      <img src="{fig}/bonus_robustness_comparison.png" alt="Bonus Robustness Comparison">
     </div>
   </div>
 </section>
 
-<!-- SLIDE 12: CONCLUSIONS & DEMO -->
+<!-- SLIDE 12: BONUS DELTAS & CONCRETE FAILURE CASES -->
 <section class="slide">
-  <div class="topbar"><span class="kicker">11 • Conclusions, Limitations &amp; Live Demo</span><span class="slide-num">12 / 12</span></div>
-  <div class="grid-2">
-    <div class="card card-emerald">
-      <h3>Key Takeaways &amp; Future Work</h3>
-      <ul>
-        <li><b>Known Model ($P$ available):</b> <b>Value Iteration</b> wins decisively — exact global optimum in <code>5.45 ms</code>, 100% random-start coverage, and instant re-planning around new obstacles.</li>
-        <li><b>Unknown Model (Discrete MDP):</b> <b>Tabular Q-Learning</b> matches DP's <code>+11.00</code> optimum across 5/5 seeds in <code>0.64 s</code> and withstands 20% action slip.</li>
-        <li><b>Neural Policy Gradient:</b> <b>REINFORCE</b> learns valid policies across 5/5 seeds from 14-dim features once return mean-centering bias is eliminated; Actor-Critic + exploring starts are natural next steps.</li>
+  <div class="topbar"><span class="kicker">11 • Baseline Deltas (Δ) &amp; Concrete Failure Cases</span><span class="slide-num">12 / 13</span></div>
+  <div class="grid-2" style="grid-template-columns: 0.90fr 1.10fr;">
+    <div class="card card-rose">
+      <h3>Logged Failure Trajectories (<code>bonus_failure_cases.json</code>)</h3>
+      <ul style="font-size:11.2pt;">
+        <li><b>FC-1 (V1 Start Shift — Q-Learning s42, eval 20001):</b> Spawns at <code>(3,5)</code>, collects <code>C1</code>, then oscillates infinitely <code>(3,5)↔(2,5)</code> until step-60 truncation (return <b>-3.90</b>).</li>
+        <li><b>FC-2 (V2 Slip 20% — REINFORCE s42, eval 20027):</b> Slip pushes agent off its central corridor into a wall trap — <b>45 collisions</b>, truncated (return <b>-24.00</b>).</li>
+        <li><b>FC-3 (V1 Start Shift — REINFORCE s42, eval 20001):</b> Unseen start <code>(3,5)</code> collides <code>DOWN</code> into <code>(4,5)</code> <b>60 times</b> (return <b>-30.00</b>).</li>
+        <li><b>FC-4 (V3 Reward C=0 — VI / Q-Learning):</b> Pays 2 extra step costs detouring to <code>C0</code> (<b>+9.00</b> vs. REINFORCE <b>+9.10</b>).</li>
       </ul>
     </div>
+    <div class="fig-box">
+      <img src="{fig}/bonus_robustness_deltas.png" alt="Bonus Robustness Deltas">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 13: CONCLUSIONS, TEAM & DEMO -->
+<section class="slide">
+  <div class="topbar"><span class="kicker">12 • Conclusions, Team Contributions &amp; Live Demo</span><span class="slide-num">13 / 13</span></div>
+  <div class="grid-2">
+    <div class="card card-emerald">
+      <h3>Key Conclusions &amp; Team Ownership</h3>
+      <ul>
+        <li><b>Most Robust Overall:</b> <b>Value Iteration</b> (<code>5.45 ms</code>, <b>100%</b> success across all 4 conditions) thanks to full 144-state backups.</li>
+        <li><b>Best Model-Free Learner:</b> <b>Tabular Q-Learning</b> (exact <code>+11.00</code> on 5/5 seeds, <b>100%</b> on 20% slip).</li>
+        <li><b>Ranking Flip Proof:</b> <b>REINFORCE</b> ranks <b>#1</b> on <code>V3: Reward (C=0)</code> (<code>+9.08</code> vs <code>+9.00</code>) because its direct path ignores the devalued collectible.</li>
+      </ul>
+      <div class="eq" style="font-size:10.5pt; margin-top:10px;">
+        <b>Mohammed Ayman (<code>23101455</code>):</b> Env/MDP, VI, §6 Bonus, Pygame Studio, Report<br>
+        <b>Jana Hegazy (<code>23101377</code>):</b> Q-Learning, REINFORCE, Eval/Seeding/Plots Pipeline
+      </div>
+    </div>
     <div class="card card-indigo">
-      <h3>Live Pygame Studio Demo Commands</h3>
-      <p>Launch the complete interactive desktop studio:</p>
+      <h3>Live Pygame Studio Demo &amp; Reproducibility</h3>
       <div class="eq"><code>python scripts/run_gui.py</code></div>
       <ul>
-        <li><b>Tab 1 (Arena &amp; Play):</b> Play manually (WASD/Arrows), watch VI / Q-Learning / REINFORCE rollouts, toggle <i>Slip 20%</i> or click tiles to place custom walls live!</li>
-        <li><b>Tab 2 (Live Training Lab):</b> Train any algorithm live at 60 FPS with real-time learning curves &amp; deploy straight to Arena.</li>
-        <li><b>Tab 3 (Benchmark &amp; Plots):</b> Browse all CSV tables &amp; 300-DPI figures.</li>
+        <li><b>Tab 1 (Arena):</b> Play manually or run frozen VI / Q-Learning / REINFORCE across Baseline &amp; all 3 official Bonus variants + live wall editor!</li>
+        <li><b>Tab 2 (Training Lab):</b> Train any method live at 60 FPS &amp; deploy to Arena.</li>
+        <li><b>Tab 3 (Results):</b> Inspect all CSV tables (incl. §6 $\Delta$ &amp; 95% CI) &amp; 10 300-DPI figures.</li>
       </ul>
+      <p style="font-size:10.5pt; color:#94a3b8; margin-top:8px;">Reproduce all data: <code>python scripts/run_experiments.py</code> &amp; <code>python scripts/run_bonus_robustness.py</code> &amp; <code>pytest</code> (<b>71 passed</b>).</p>
     </div>
   </div>
 </section>

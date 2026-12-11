@@ -1,0 +1,1484 @@
+[
+  {
+    "variant": "variant_start_dist",
+    "variant_label": "Variant 1: Start Shift",
+    "algorithm": "q_learning",
+    "train_seed": 42,
+    "eval_seed": 20001,
+    "start_pos": [
+      3,
+      5
+    ],
+    "total_reward": -3.9,
+    "steps": 60,
+    "terminated": false,
+    "truncated": true,
+    "collectibles_collected": 1,
+    "collisions": 0,
+    "first_15_steps": [
+      {
+        "step": 1,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 2,
+        "state": 68,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 0,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          1,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 3,
+        "state": 44,
+        "pos": [
+          1,
+          5
+        ],
+        "mask": 0,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          0,
+          5
+        ],
+        "reward": 2.0,
+        "collision": false
+      },
+      {
+        "step": 4,
+        "state": 22,
+        "pos": [
+          0,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          1,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 5,
+        "state": 46,
+        "pos": [
+          1,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 6,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 7,
+        "state": 94,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 2,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 8,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 9,
+        "state": 94,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 2,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 10,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 11,
+        "state": 94,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 2,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 12,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 13,
+        "state": 94,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 2,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 14,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 15,
+        "state": 94,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 2,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      }
+    ],
+    "last_5_steps": [
+      {
+        "step": 56,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 57,
+        "state": 94,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 2,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 58,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 59,
+        "state": 94,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 2,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 60,
+        "state": 70,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 2,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      }
+    ],
+    "case_id": "FC-1",
+    "title": "Unvisited Start-Region Oscillation / Trap in Frozen Q-Learning (Variant 1: Start Shift)",
+    "root_cause": "During canonical training episodes always started at (0,0), so Q-Learning converged onto the southern C0 corridor and left upper-right pockets sparsely updated. When spawned in an under-explored cell, the frozen greedy argmax Q-table either repeats a 2-cell oscillation or collides with a wall until max_steps=60 truncation."
+  },
+  {
+    "variant": "variant_transition_slip",
+    "variant_label": "Variant 2: Slippery (20%)",
+    "algorithm": "reinforce",
+    "train_seed": 42,
+    "eval_seed": 20027,
+    "start_pos": [
+      0,
+      0
+    ],
+    "total_reward": -24.0,
+    "steps": 60,
+    "terminated": false,
+    "truncated": true,
+    "collectibles_collected": 0,
+    "collisions": 45,
+    "first_15_steps": [
+      {
+        "step": 1,
+        "state": 0,
+        "pos": [
+          0,
+          0
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          0,
+          1
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 2,
+        "state": 4,
+        "pos": [
+          0,
+          1
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          0,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 3,
+        "state": 8,
+        "pos": [
+          0,
+          2
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          1,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 4,
+        "state": 32,
+        "pos": [
+          1,
+          2
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "UP",
+        "slipped": true,
+        "next_pos": [
+          0,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 5,
+        "state": 8,
+        "pos": [
+          0,
+          2
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          1,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 6,
+        "state": 32,
+        "pos": [
+          1,
+          2
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          2,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 7,
+        "state": 56,
+        "pos": [
+          2,
+          2
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          2,
+          3
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 8,
+        "state": 60,
+        "pos": [
+          2,
+          3
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          2,
+          4
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 9,
+        "state": 64,
+        "pos": [
+          2,
+          4
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          4
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 10,
+        "state": 88,
+        "pos": [
+          3,
+          4
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "LEFT",
+        "slipped": true,
+        "next_pos": [
+          3,
+          4
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 11,
+        "state": 88,
+        "pos": [
+          3,
+          4
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "RIGHT",
+        "slipped": true,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 12,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 13,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 14,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 15,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "UP",
+        "slipped": true,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.1,
+        "collision": false
+      }
+    ],
+    "last_5_steps": [
+      {
+        "step": 56,
+        "state": 68,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 57,
+        "state": 68,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 58,
+        "state": 68,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 59,
+        "state": 68,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 60,
+        "state": 68,
+        "pos": [
+          2,
+          5
+        ],
+        "mask": 0,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          2,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      }
+    ],
+    "case_id": "FC-2",
+    "title": "Off-Corridor Slip Collision Trap in Frozen REINFORCE (Variant 2: Slippery 20%)",
+    "root_cause": "On-policy REINFORCE collapsed entropy early onto its narrow 10-step central corridor. Under 20% stochastic action slip, unexpected transitions push the agent into rarely visited side cells where the neural policy outputs actions pointing directly into fixed obstacles, accumulating -0.5 collision penalties until step-60 truncation."
+  },
+  {
+    "variant": "variant_start_dist",
+    "variant_label": "Variant 1: Start Shift",
+    "algorithm": "reinforce",
+    "train_seed": 42,
+    "eval_seed": 20001,
+    "start_pos": [
+      3,
+      5
+    ],
+    "total_reward": -30.0,
+    "steps": 60,
+    "terminated": false,
+    "truncated": true,
+    "collectibles_collected": 0,
+    "collisions": 60,
+    "first_15_steps": [
+      {
+        "step": 1,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 2,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 3,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 4,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 5,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 6,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 7,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 8,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 9,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 10,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 11,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 12,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 13,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 14,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 15,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      }
+    ],
+    "last_5_steps": [
+      {
+        "step": 56,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 57,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 58,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 59,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      },
+      {
+        "step": 60,
+        "state": 92,
+        "pos": [
+          3,
+          5
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          5
+        ],
+        "reward": -0.5,
+        "collision": true
+      }
+    ],
+    "case_id": "FC-3",
+    "title": "Off-Distribution Start Collapse in Frozen REINFORCE (Variant 1: Start Shift)",
+    "root_cause": "Because PolicyNetwork relies on one-hot row/col features trained exclusively from (0,0) trajectories, unseen starting coordinates produce poorly calibrated logits that drive repeated obstacle collisions."
+  },
+  {
+    "case_id": "FC-4",
+    "title": "Suboptimal Detour & Ranking Inversion in Frozen VI / Q-Learning (Variant 3: Reward Shift C=0)",
+    "variant": "variant_reward_shift",
+    "variant_label": "Variant 3: Reward Shift (C=0)",
+    "algorithm": "value_iteration / q_learning",
+    "train_seed": 42,
+    "eval_seed": 20000,
+    "start_pos": [
+      0,
+      0
+    ],
+    "total_reward": 9.0,
+    "steps": 12,
+    "terminated": true,
+    "truncated": false,
+    "collectibles_collected": 1,
+    "collisions": 0,
+    "first_15_steps": [
+      {
+        "step": 1,
+        "state": 0,
+        "pos": [
+          0,
+          0
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          1,
+          0
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 2,
+        "state": 24,
+        "pos": [
+          1,
+          0
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          2,
+          0
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 3,
+        "state": 48,
+        "pos": [
+          2,
+          0
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          3,
+          0
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 4,
+        "state": 72,
+        "pos": [
+          3,
+          0
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          4,
+          0
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 5,
+        "state": 96,
+        "pos": [
+          4,
+          0
+        ],
+        "mask": 0,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          5,
+          0
+        ],
+        "reward": 0.0,
+        "collision": false
+      },
+      {
+        "step": 6,
+        "state": 121,
+        "pos": [
+          5,
+          0
+        ],
+        "mask": 1,
+        "action": "UP",
+        "executed_action": "UP",
+        "slipped": false,
+        "next_pos": [
+          4,
+          0
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 7,
+        "state": 97,
+        "pos": [
+          4,
+          0
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          4,
+          1
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 8,
+        "state": 101,
+        "pos": [
+          4,
+          1
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          4,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 9,
+        "state": 105,
+        "pos": [
+          4,
+          2
+        ],
+        "mask": 1,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          5,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 10,
+        "state": 129,
+        "pos": [
+          5,
+          2
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          5,
+          3
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 11,
+        "state": 133,
+        "pos": [
+          5,
+          3
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          5,
+          4
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 12,
+        "state": 137,
+        "pos": [
+          5,
+          4
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          5,
+          5
+        ],
+        "reward": 10.0,
+        "collision": false
+      }
+    ],
+    "last_5_steps": [
+      {
+        "step": 8,
+        "state": 101,
+        "pos": [
+          4,
+          1
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          4,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 9,
+        "state": 105,
+        "pos": [
+          4,
+          2
+        ],
+        "mask": 1,
+        "action": "DOWN",
+        "executed_action": "DOWN",
+        "slipped": false,
+        "next_pos": [
+          5,
+          2
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 10,
+        "state": 129,
+        "pos": [
+          5,
+          2
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          5,
+          3
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 11,
+        "state": 133,
+        "pos": [
+          5,
+          3
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          5,
+          4
+        ],
+        "reward": -0.1,
+        "collision": false
+      },
+      {
+        "step": 12,
+        "state": 137,
+        "pos": [
+          5,
+          4
+        ],
+        "mask": 1,
+        "action": "RIGHT",
+        "executed_action": "RIGHT",
+        "slipped": false,
+        "next_pos": [
+          5,
+          5
+        ],
+        "reward": 10.0,
+        "collision": false
+      }
+    ],
+    "root_cause": "Frozen Value Iteration and all 5 Q-Learning seeds hard-coded the 12-step detour through C0 at (5,0). When collectible_reward drops from +2.0 to 0.0, that detour yields +9.00 (10 step penalties + 0.0 + 10.0), underperforming the 10-step direct path (+9.10) learned by 4/5 REINFORCE seeds\u2014inverting the method ranking."
+  }
+]

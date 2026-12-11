@@ -107,7 +107,8 @@ FIGURE_CATALOG: Tuple[Tuple[str, str], ...] = (
     ("value_function_heatmap.png", "Optimal Value Heatmap V*(s)"),
     ("policy_value_iteration.png", "VI Optimal Policy (4 Masks)"),
     ("policy_comparison.png", "Greedy Policy Comparison"),
-    ("bonus_robustness.png", "Bonus Robustness Variants"),
+    ("bonus_robustness_comparison.png", "Bonus: Frozen Robustness"),
+    ("bonus_robustness_deltas.png", "Bonus: Baseline Deltas (Δ)"),
 )
 
 
@@ -154,10 +155,10 @@ class GridworldStudioApp:
 
         # Arena state
         self.controller: str = "value_iteration"  # human | value_iteration | q_learning | reinforce
-        self.vi_replan: bool = True
+        self.vi_replan: bool = False  # Strictly frozen by default (matches §6 Bonus protocol)
         self.q_choice_idx: int = 0
         self.rf_choice_idx: int = 0
-        self.variant_key: str = "canonical"
+        self.variant_key: str = "original_baseline"
         self.edit_obstacles: bool = False
         self.custom_obstacles: Set[Tuple[int, int]] = set()
 
@@ -948,8 +949,8 @@ class GridworldStudioApp:
             self._add_btn(
                 "vi_replan_toggle",
                 pygame.Rect(x, y, w, 30),
-                f"Model Re-planning: {'ON (Solves Variant P)' if self.vi_replan else 'OFF (Frozen Canonical)'}",
-                active=self.vi_replan,
+                f"VI Mode: {'Re-plan (Sandbox)' if self.vi_replan else 'Frozen Canonical (§6 Bonus)'}",
+                active=not self.vi_replan,
                 accent=ACCENT_EMERALD,
                 font_size=12,
             )
@@ -999,11 +1000,11 @@ class GridworldStudioApp:
         draw_text(self.screen, "ENVIRONMENT VARIANT (BONUS)", (x, y), size=11, bold=True, color=TEXT_MUTED)
         y += 20
         v_items = [
-            ("canonical", "Canonical"),
-            ("slip_10", "Slip 10%"),
-            ("slip_20", "Slip 20%"),
-            ("random_start", "Random Start"),
-            ("blocked_corridor", "Blocked (4,2)"),
+            ("original_baseline", "Baseline"),
+            ("variant_start_dist", "V1: Start Dist"),
+            ("variant_transition_slip", "V2: Slip 20%"),
+            ("variant_reward_shift", "V3: Reward C=0"),
+            ("blocked_corridor", "Sandbox: Blocked (4,2)"),
         ]
         for i, (vkey, vlabel) in enumerate(v_items):
             if i < 4:
@@ -1625,22 +1626,22 @@ class GridworldStudioApp:
 
         self._add_btn(
             "rsub:figures",
-            pygame.Rect(x, y, 210, 32),
-            "Figures Gallery (9 Plots)",
+            pygame.Rect(x, y, 220, 32),
+            "Figures Gallery (10 Plots)",
             active=(self.results_subview == "figures"),
             accent=ACCENT_PRIMARY,
         )
         self._add_btn(
             "rsub:canonical",
-            pygame.Rect(x + 220, y, 220, 32),
+            pygame.Rect(x + 230, y, 220, 32),
             "Canonical 5-Seed Summary",
             active=(self.results_subview == "canonical"),
             accent=ACCENT_CYAN,
         )
         self._add_btn(
             "rsub:bonus",
-            pygame.Rect(x + 450, y, 220, 32),
-            "Bonus Robustness Table",
+            pygame.Rect(x + 460, y, 240, 32),
+            "Bonus Robustness (§6 Table)",
             active=(self.results_subview == "bonus"),
             accent=ACCENT_TEAL,
         )
@@ -1674,7 +1675,7 @@ class GridworldStudioApp:
             exists = (self.results_dir / "figures" / fname).exists()
             self._add_btn(
                 f"fig:{idx}",
-                pygame.Rect(side.x + 10, sy + idx * 42, side_w - 20, 35),
+                pygame.Rect(side.x + 10, sy + idx * 38, side_w - 20, 32),
                 flabel,
                 active=(self.selected_fig_idx == idx),
                 accent=ACCENT_PRIMARY,
@@ -1760,34 +1761,50 @@ class GridworldStudioApp:
         draw_card(self.screen, body, fill=BG_CARD_ALT, radius=10)
         draw_text(
             self.screen,
-            "Bonus Robustness Evaluation — Unfamiliar Environment Changes (100 Held-Out Episodes / Model)",
+            "Section 6 Bonus Robustness — Frozen Policies Across 3 Single-Factor Variants (5 Seeds x 100 Eps = 500 Eps/Cond)",
             (body.x + 16, body.y + 12),
-            size=14,
+            size=13,
             bold=True,
         )
-        headers = ["Variant", "Policy / Method", "Runs", "Success Rate", "Mean Reward", "Mean Steps", "Collisions"]
-        cols = [0.00, 0.19, 0.42, 0.49, 0.65, 0.81, 0.91]
+        headers = [
+            "Condition",
+            "Frozen Method",
+            "Return (Mean ± Std)",
+            "95% CI",
+            "Δ Return",
+            "Success Rate",
+            "Δ Succ",
+            "Rank",
+        ]
+        cols = [0.00, 0.19, 0.35, 0.54, 0.64, 0.74, 0.86, 0.94]
         tx, tw = body.x + 16, body.width - 32
-        hy = body.y + 42
+        hy = body.y + 44
         for h_txt, cf in zip(headers, cols):
             draw_text(self.screen, h_txt, (tx + int(tw * cf), hy), size=11, bold=True, color=ACCENT_TEAL)
         pygame.draw.line(self.screen, BORDER_SUBTLE, (tx, hy + 19), (tx + tw, hy + 19), 1)
 
-        row_h = max(22, min(28, (body.height - 76) // max(1, len(self.bonus_rows))))
+        row_h = max(28, min(38, (body.height - 82) // max(1, len(self.bonus_rows))))
         for idx, r in enumerate(self.bonus_rows):
-            ry = hy + 25 + idx * row_h
+            ry = hy + 28 + idx * row_h
             if idx % 2 == 1:
-                pygame.draw.rect(self.screen, BG_CARD, pygame.Rect(tx - 4, ry - 2, tw + 8, row_h - 2), border_radius=4)
+                pygame.draw.rect(self.screen, BG_CARD, pygame.Rect(tx - 4, ry - 4, tw + 8, row_h - 4), border_radius=5)
             succ = float(r["success_rate_mean"])
             s_col = ACCENT_EMERALD if succ >= 0.95 else (ACCENT_AMBER if succ >= 0.5 else ACCENT_ROSE)
+            d_ret = float(r.get("delta_reward", 0.0))
+            d_col = ACCENT_EMERALD if d_ret >= 0.0 else (ACCENT_AMBER if d_ret > -3.0 else ACCENT_ROSE)
+            ci_val = float(r.get("mean_reward_ci95_half", 0.0))
+            if ci_val == 0.0:
+                ci_val = float(r.get("pooled_mean_reward_ci95_half", 0.0))
+            rank_r = int(r.get("rank_reward", 0))
             vals = [
-                (str(r["variant_label"]), TEXT_PRIMARY),
-                (str(r["algorithm"]), TEXT_SECONDARY),
-                (f"{int(r['n_runs'])}", TEXT_MUTED),
-                (f"{succ*100:5.1f}% ± {float(r['success_rate_std'])*100:4.1f}%", s_col),
+                (str(r.get("variant_short_label", r["variant_label"])), TEXT_PRIMARY),
+                (ALGO_TITLES.get(str(r["algorithm"]), str(r["algorithm"])), TEXT_SECONDARY),
                 (f"{float(r['mean_reward_mean']):+6.2f} ± {float(r['mean_reward_std']):5.2f}", TEXT_PRIMARY),
-                (f"{float(r['mean_length_mean']):4.1f}", TEXT_SECONDARY),
-                (f"{float(r['mean_collisions_mean']):4.1f}", TEXT_SECONDARY),
+                (f"±{ci_val:4.2f}", TEXT_MUTED),
+                (f"{d_ret:+6.2f}", d_col),
+                (f"{succ*100:5.1f}% ± {float(r['success_rate_std'])*100:4.1f}%", s_col),
+                (f"{float(r.get('delta_success_pp', 0.0)):+5.1f}pp", s_col),
+                (f"#{rank_r}", ACCENT_CYAN if rank_r == 1 else TEXT_SECONDARY),
             ]
             for (v_txt, col), cf in zip(vals, cols):
                 draw_text(self.screen, v_txt, (tx + int(tw * cf), ry), size=11, mono=True, color=col)

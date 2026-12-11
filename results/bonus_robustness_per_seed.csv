@@ -1,61 +1,61 @@
-variant,variant_label,algorithm,train_seed,n_eval_episodes,mean_reward,std_reward,success_rate,mean_length,mean_collectibles,mean_collisions,n_unique_trajectories
-canonical,Canonical map,value_iteration_replanned,,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-canonical,Canonical map,value_iteration_frozen,,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-canonical,Canonical map,q_learning,42,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-canonical,Canonical map,q_learning,43,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-canonical,Canonical map,q_learning,44,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-canonical,Canonical map,q_learning,45,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-canonical,Canonical map,q_learning,46,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-canonical,Canonical map,reinforce,42,100,9.1,0.0,1.0,10.0,0.0,0.0,1
-canonical,Canonical map,reinforce,43,100,9.1,0.0,1.0,10.0,0.0,0.0,1
-canonical,Canonical map,reinforce,44,100,9.1,0.0,1.0,10.0,0.0,0.0,1
-canonical,Canonical map,reinforce,45,100,9.1,0.0,1.0,10.0,0.0,0.0,1
-canonical,Canonical map,reinforce,46,100,11.0,0.0,1.0,12.0,1.0,0.0,1
-slip_10,Slippery 10%,value_iteration_replanned,,100,10.601999999999999,0.48497010217125747,1.0,13.58,1.0,0.6,48
-slip_10,Slippery 10%,value_iteration_frozen,,100,10.620999999999999,0.49745251029620885,1.0,13.94,1.03,0.62,49
-slip_10,Slippery 10%,q_learning,42,100,10.601999999999999,0.48497010217125747,1.0,13.58,1.0,0.6,48
-slip_10,Slippery 10%,q_learning,43,100,10.601999999999999,0.48497010217125747,1.0,13.58,1.0,0.6,48
-slip_10,Slippery 10%,q_learning,44,100,10.601999999999999,0.48497010217125747,1.0,13.58,1.0,0.6,48
-slip_10,Slippery 10%,q_learning,45,100,10.601999999999999,0.48497010217125747,1.0,13.58,1.0,0.6,48
-slip_10,Slippery 10%,q_learning,46,100,10.601999999999999,0.48497010217125747,1.0,13.58,1.0,0.6,48
-slip_10,Slippery 10%,reinforce,42,100,7.45,5.760390611755423,0.98,13.56,0.0,2.73,41
-slip_10,Slippery 10%,reinforce,43,100,8.233999999999998,2.8130133309317973,1.0,12.46,0.04,1.76,43
-slip_10,Slippery 10%,reinforce,44,100,7.594999999999998,5.317976588891681,0.98,13.35,0.04,2.63,43
-slip_10,Slippery 10%,reinforce,45,100,7.45,5.760390611755423,0.98,13.56,0.0,2.73,41
-slip_10,Slippery 10%,reinforce,46,100,8.188999999999998,7.480760589672685,0.96,17.4,0.97,4.51,49
-slip_20,Slippery 20%,value_iteration_replanned,,100,10.206999999999999,0.7222541104071336,1.0,15.09,1.0,1.21,76
-slip_20,Slippery 20%,value_iteration_frozen,,100,10.230999999999998,0.7313952419861643,1.0,15.61,1.04,1.23,76
-slip_20,Slippery 20%,q_learning,42,100,10.206999999999999,0.7222541104071336,1.0,15.09,1.0,1.21,76
-slip_20,Slippery 20%,q_learning,43,100,10.206999999999999,0.7222541104071336,1.0,15.09,1.0,1.21,76
-slip_20,Slippery 20%,q_learning,44,100,10.206999999999999,0.7222541104071336,1.0,15.09,1.0,1.21,76
-slip_20,Slippery 20%,q_learning,45,100,10.206999999999999,0.7222541104071336,1.0,15.09,1.0,1.21,76
-slip_20,Slippery 20%,q_learning,46,100,10.206999999999999,0.7222541104071336,1.0,15.09,1.0,1.21,76
-slip_20,Slippery 20%,reinforce,42,100,7.449,4.50991119646496,0.99,14.38,0.0,2.78,65
-slip_20,Slippery 20%,reinforce,43,100,7.726,3.9063696701669186,0.99,13.81,0.04,2.44,68
-slip_20,Slippery 20%,reinforce,44,100,7.369,4.532100947684198,0.99,14.62,0.04,3.13,68
-slip_20,Slippery 20%,reinforce,45,100,7.449,4.50991119646496,0.99,14.38,0.0,2.78,65
-slip_20,Slippery 20%,reinforce,46,100,6.360999999999999,9.030912412375619,0.91,21.28,0.98,6.9,76
-random_start,Random start,value_iteration_replanned,,100,11.139000000000001,0.2760054347291006,1.0,9.98,0.97,0.0,22
-random_start,Random start,value_iteration_frozen,,100,11.139000000000001,0.2760054347291006,1.0,9.98,0.97,0.0,22
-random_start,Random start,q_learning,42,100,4.929999999999999,7.2214333757225795,0.6,29.57,0.87,0.0,22
-random_start,Random start,q_learning,43,100,5.074999999999999,7.188176055161699,0.61,29.13,0.87,0.0,22
-random_start,Random start,q_learning,44,100,4.929999999999999,7.2214333757225795,0.6,29.57,0.87,0.0,22
-random_start,Random start,q_learning,45,100,5.474,7.04588702719537,0.64,27.33,0.83,0.0,22
-random_start,Random start,q_learning,46,100,-3.8250000000000006,18.313330527241625,0.61,29.13,0.87,22.25,22
-random_start,Random start,reinforce,42,100,-1.0770000000000002,17.492094528672087,0.73,20.14,0.0,16.09,22
-random_start,Random start,reinforce,43,100,-4.8969999999999985,18.916492566012337,0.63,25.36,0.0,21.81,22
-random_start,Random start,reinforce,44,100,-15.704,18.54855207287081,0.35,40.87,0.0,37.88,22
-random_start,Random start,reinforce,45,100,-1.0770000000000002,17.492094528672087,0.73,20.14,0.0,16.09,22
-random_start,Random start,reinforce,46,100,-9.705000000000002,19.911265027616906,0.5,32.87,0.16,29.51,22
-blocked_corridor,Blocked corridor,value_iteration_replanned,,100,11.700000000000003,3.552713678800501e-15,1.0,26.0,2.0,0.0,1
-blocked_corridor,Blocked corridor,value_iteration_frozen,,100,-25.099999999999994,7.105427357601002e-15,0.0,60.0,1.0,53.0,1
-blocked_corridor,Blocked corridor,q_learning,42,100,-25.099999999999994,7.105427357601002e-15,0.0,60.0,1.0,53.0,1
-blocked_corridor,Blocked corridor,q_learning,43,100,-25.099999999999994,7.105427357601002e-15,0.0,60.0,1.0,53.0,1
-blocked_corridor,Blocked corridor,q_learning,44,100,-25.099999999999994,7.105427357601002e-15,0.0,60.0,1.0,53.0,1
-blocked_corridor,Blocked corridor,q_learning,45,100,-25.099999999999994,7.105427357601002e-15,0.0,60.0,1.0,53.0,1
-blocked_corridor,Blocked corridor,q_learning,46,100,-25.099999999999994,7.105427357601002e-15,0.0,60.0,1.0,53.0,1
-blocked_corridor,Blocked corridor,reinforce,42,100,9.1,0.0,1.0,10.0,0.0,0.0,1
-blocked_corridor,Blocked corridor,reinforce,43,100,-28.0,0.0,0.0,60.0,0.0,55.0,1
-blocked_corridor,Blocked corridor,reinforce,44,100,-28.0,0.0,0.0,60.0,0.0,55.0,1
-blocked_corridor,Blocked corridor,reinforce,45,100,9.1,0.0,1.0,10.0,0.0,0.0,1
-blocked_corridor,Blocked corridor,reinforce,46,100,-25.099999999999994,7.105427357601002e-15,0.0,60.0,1.0,53.0,1
+variant,variant_label,variant_short_label,algorithm,train_seed,n_eval_episodes,mean_reward,std_reward,success_rate,mean_length,mean_collectibles,mean_collisions,n_unique_trajectories
+original_baseline,Original Baseline,Baseline,value_iteration,42,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,value_iteration,43,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,value_iteration,44,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,value_iteration,45,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,value_iteration,46,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,q_learning,42,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,q_learning,43,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,q_learning,44,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,q_learning,45,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,q_learning,46,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+original_baseline,Original Baseline,Baseline,reinforce,42,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+original_baseline,Original Baseline,Baseline,reinforce,43,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+original_baseline,Original Baseline,Baseline,reinforce,44,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+original_baseline,Original Baseline,Baseline,reinforce,45,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+original_baseline,Original Baseline,Baseline,reinforce,46,100,11.0,0.0,1.0,12.0,1.0,0.0,1
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,value_iteration,42,100,11.098999999999998,0.29782377339628174,1.0,9.96,0.95,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,value_iteration,43,100,11.098999999999998,0.29782377339628174,1.0,9.96,0.95,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,value_iteration,44,100,11.098999999999998,0.29782377339628174,1.0,9.96,0.95,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,value_iteration,45,100,11.098999999999998,0.29782377339628174,1.0,9.96,0.95,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,value_iteration,46,100,11.098999999999998,0.29782377339628174,1.0,9.96,0.95,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,q_learning,42,100,4.422999999999999,7.243560657577186,0.57,30.35,0.81,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,q_learning,43,100,5.489999999999998,7.055444706040861,0.64,27.59,0.85,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,q_learning,44,100,4.422999999999999,7.243560657577186,0.57,30.35,0.81,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,q_learning,45,100,5.238999999999999,7.0226618172883715,0.63,26.99,0.75,0.0,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,q_learning,46,100,-2.6500000000000004,17.90267298478079,0.64,27.59,0.85,20.35,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,reinforce,42,100,-1.0770000000000002,17.5461440493346,0.73,19.9,0.0,16.15,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,reinforce,43,100,-5.365,19.123312343838343,0.62,25.87,0.0,22.6,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,reinforce,44,100,-13.499,19.23808459800507,0.41,37.56,0.0,34.71,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,reinforce,45,100,-1.0770000000000002,17.5461440493346,0.73,19.9,0.0,16.15,24
+variant_start_dist,Variant 1: Start Shift,V1: Start Dist,reinforce,46,100,-9.741,20.06666935492784,0.5,32.9,0.19,29.75,24
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,value_iteration,42,100,10.219,0.6011147976884281,1.0,16.16,1.07,1.28,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,value_iteration,43,100,10.219,0.6011147976884281,1.0,16.16,1.07,1.28,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,value_iteration,44,100,10.219,0.6011147976884281,1.0,16.16,1.07,1.28,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,value_iteration,45,100,10.219,0.6011147976884281,1.0,16.16,1.07,1.28,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,value_iteration,46,100,10.219,0.6011147976884281,1.0,16.16,1.07,1.28,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,q_learning,42,100,10.174,0.5969288064752779,1.0,15.38,1.0,1.22,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,q_learning,43,100,10.174,0.5969288064752779,1.0,15.38,1.0,1.22,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,q_learning,44,100,10.174,0.5969288064752779,1.0,15.38,1.0,1.22,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,q_learning,45,100,10.174,0.5969288064752779,1.0,15.38,1.0,1.22,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,q_learning,46,100,10.174,0.5969288064752779,1.0,15.38,1.0,1.22,79
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,reinforce,42,100,6.462000000000001,5.968798539069651,0.98,16.44,0.0,4.48,66
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,reinforce,43,100,7.045,5.59393198028006,0.98,15.16,0.07,3.71,68
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,reinforce,44,100,6.3039999999999985,6.737772925826457,0.97,16.52,0.07,4.97,68
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,reinforce,45,100,6.462000000000001,5.968798539069651,0.98,16.44,0.0,4.48,66
+variant_transition_slip,Variant 2: Slippery (20%),V2: Slip 20%,reinforce,46,100,6.680999999999999,8.66162450121223,0.93,20.64,0.96,6.66,79
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),value_iteration,42,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),value_iteration,43,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),value_iteration,44,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),value_iteration,45,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),value_iteration,46,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),q_learning,42,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),q_learning,43,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),q_learning,44,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),q_learning,45,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),q_learning,46,100,9.0,0.0,1.0,12.0,1.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),reinforce,42,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),reinforce,43,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),reinforce,44,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),reinforce,45,100,9.1,0.0,1.0,10.0,0.0,0.0,1
+variant_reward_shift,Variant 3: Reward Shift (C=0),V3: Reward (C=0),reinforce,46,100,9.0,0.0,1.0,12.0,1.0,0.0,1
