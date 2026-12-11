@@ -1,4 +1,4 @@
-"""Dynamic Programming Value Iteration solver implemented from scratch in NumPy.
+"""Dynamic Programming Value Iteration solver implemented from scratch in NumPy...
 
 Uses the explicit transition model ``P[state][action]`` exposed by
 ``GridworldEnv`` to compute the optimal state-value function ``V*(s)``,

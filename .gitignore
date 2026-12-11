@@ -18,3 +18,8 @@ env/
 
 # Temporary matplotlib / notebook checkpoints
 .ipynb_checkpoints/
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
