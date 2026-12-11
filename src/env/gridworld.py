@@ -1,8 +1,8 @@
-"""Deterministic 6x6 Gridworld Markov Decision Process (MDP) environment.
+"""Deterministic 6x6 Gridworld Markov Decision Process (MDP) environment...
 
 Supports both model-based planning (via the explicit transition model ``P[s][a]``)
 and model-free reinforcement learning (via the Gymnasium-style ``reset()`` and
-``step()`` interface).
+``step()`` interface)  ...
 """
 
 from __future__ import annotations
