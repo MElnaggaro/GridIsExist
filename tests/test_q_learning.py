@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from src.agents.q_learning import QLearningAgent
-from src.env.gridworld import DOWN, GridworldEnv
+from src.env.gridworld import GridworldEnv
 
 
 class _NoPEnv(GridworldEnv):

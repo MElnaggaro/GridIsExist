@@ -272,12 +272,210 @@ def plot_comparison(summary_rows: List[Dict[str, Any]], eval_rows: List[Dict[str
         ax.set_title(title, fontsize=11)
         if log:
             ax.set_yscale("log")
+        else:
+            ax.set_ylim(bottom=0)  # all plotted metrics are non-negative counts/rates
         ax.grid(axis="x", visible=False)
-    axes[0, 0].legend(loc="lower right", fontsize=8)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=9, frameon=False)
     fig.suptitle("Algorithm comparison on the canonical 6x6 Gridworld\n"
                  "Bars: mean across training seeds; error bars: ±1 std; dots: individual runs "
                  "(Value Iteration is deterministic: single run)", fontsize=12, fontweight="bold")
-    return _save(fig, out_path)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=DPI, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+BONUS_ORDER = [
+    "value_iteration",
+    "q_learning",
+    "reinforce",
+]
+BONUS_LABELS = {
+    "value_iteration": "Value Iteration (Frozen)",
+    "q_learning": "Q-Learning (Frozen)",
+    "reinforce": "REINFORCE (Frozen)",
+}
+BONUS_COLORS = {
+    "value_iteration": "#2ca02c",
+    "q_learning": "#1f77b4",
+    "reinforce": "#d62728",
+}
+
+
+def plot_bonus_robustness_comparison(summary_rows: List[Dict[str, Any]], out_path: Union[str, Path]) -> Path:
+    """Grouped bar chart of success rate and mean return across baseline + 3 unseen variants (frozen policies)."""
+    apply_style()
+    variants: List[str] = []
+    variant_labels: Dict[str, str] = {}
+    for row in summary_rows:
+        v = str(row["variant"])
+        if v not in variants:
+            variants.append(v)
+            variant_labels[v] = str(row.get("variant_short_label", row.get("variant_label", v)))
+
+    algos = [a for a in BONUS_ORDER if any(r["algorithm"] == a for r in summary_rows)]
+    lookup = {(str(r["variant"]), str(r["algorithm"])): r for r in summary_rows}
+
+    fig, axes = plt.subplots(1, 2, figsize=(14.2, 5.6))
+    x = np.arange(len(variants))
+    width = 0.78 / max(1, len(algos))
+
+    specs = [
+        ("success_rate", "Goal-reaching success rate", (0.0, 1.12)),
+        ("mean_reward", "Mean episode return", None),
+    ]
+    for ax, (metric, ylabel, ylim) in zip(axes, specs):
+        for idx, algo in enumerate(algos):
+            offset = (idx - (len(algos) - 1) / 2.0) * width
+            means = [float(lookup[(v, algo)][f"{metric}_mean"]) for v in variants]
+            # Use inter-seed std (falling back to pooled 95% CI when inter-seed std is 0 on stochastic variants)
+            errs = []
+            for v in variants:
+                row = lookup[(v, algo)]
+                inter_std = float(row.get(f"{metric}_std", 0.0))
+                pooled_ci = float(row.get(f"pooled_{metric}_ci95_half", 0.0))
+                errs.append(inter_std if inter_std > 0.0 else pooled_ci)
+            bars = ax.bar(
+                x + offset,
+                means,
+                width=width * 0.90,
+                yerr=errs,
+                capsize=3.5,
+                color=BONUS_COLORS.get(algo, "#555555"),
+                alpha=0.88,
+                label=BONUS_LABELS.get(algo, algo),
+                error_kw={"lw": 1.3},
+            )
+            for bar, val, err in zip(bars, means, errs):
+                va = "bottom" if val >= 0 else "top"
+                if metric == "success_rate":
+                    ypos = val + err + 0.02
+                else:
+                    ypos = (val + err + 0.35) if val >= 0 else (val - err - 0.35)
+                txt = f"{val*100:.0f}%" if metric == "success_rate" else f"{val:.2f}"
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2.0,
+                    ypos,
+                    txt,
+                    ha="center",
+                    va=va,
+                    fontsize=7.8,
+                    fontweight="bold",
+                    color="#1e293b",
+                )
+        if metric == "mean_reward":
+            ax.axhline(0.0, color="#666666", lw=0.9, ls="--")
+            ax.set_ylim(-14.2, 13.8)
+        ax.set_xticks(x)
+        ax.set_xticklabels([variant_labels[v] for v in variants], rotation=10, ha="right")
+        ax.set_ylabel(ylabel)
+        ax.set_title(ylabel, fontsize=12)
+        if ylim is not None:
+            ax.set_ylim(*ylim)
+        ax.grid(axis="x", visible=False)
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=10, frameon=False)
+    fig.suptitle(
+        "Held-out robustness across unseen single-factor variants (5 seeds × 100 episodes/seed; frozen policies)\n"
+        "Zero retraining, fine-tuning, or re-planning — error bars: ±1 inter-seed std (or 95% CI when deterministic across seeds)",
+        fontsize=11.8,
+        fontweight="bold",
+    )
+    fig.tight_layout(rect=(0, 0.06, 1, 0.93))
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=DPI, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def plot_bonus_robustness_deltas(summary_rows: List[Dict[str, Any]], out_path: Union[str, Path]) -> Path:
+    """Grouped bar chart of performance change (Delta Return & Delta Success) vs. original baseline."""
+    apply_style()
+    variants: List[str] = []
+    variant_labels: Dict[str, str] = {}
+    for row in summary_rows:
+        v = str(row["variant"])
+        if v == "original_baseline":
+            continue
+        if v not in variants:
+            variants.append(v)
+            variant_labels[v] = str(row.get("variant_short_label", row.get("variant_label", v)))
+
+    algos = [a for a in BONUS_ORDER if any(r["algorithm"] == a for r in summary_rows)]
+    lookup = {(str(r["variant"]), str(r["algorithm"])): r for r in summary_rows}
+
+    fig, axes = plt.subplots(1, 2, figsize=(14.0, 5.4))
+    x = np.arange(len(variants))
+    width = 0.76 / max(1, len(algos))
+
+    specs = [
+        ("delta_reward", "Change in mean return (Δ vs. baseline)", False),
+        ("delta_success_pp", "Change in success rate (Δ percentage points)", True),
+    ]
+    for ax, (col_name, ylabel, is_pp) in zip(axes, specs):
+        for idx, algo in enumerate(algos):
+            offset = (idx - (len(algos) - 1) / 2.0) * width
+            vals = [float(lookup[(v, algo)][col_name]) for v in variants]
+            bars = ax.bar(
+                x + offset,
+                vals,
+                width=width * 0.90,
+                color=BONUS_COLORS.get(algo, "#555555"),
+                alpha=0.88,
+                label=BONUS_LABELS.get(algo, algo),
+            )
+            for bar, val in zip(bars, vals):
+                va = "bottom" if val >= 0 else "top"
+                pad = 0.6 if is_pp else 0.25
+                ypos = val + pad if val >= 0 else val - pad
+                txt = f"{val:+.1f}pp" if is_pp else f"{val:+.2f}"
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2.0,
+                    ypos,
+                    txt,
+                    ha="center",
+                    va=va,
+                    fontsize=8.2,
+                    fontweight="bold",
+                    color="#1e293b",
+                )
+        ax.axhline(0.0, color="#1e293b", lw=1.0)
+        ax.set_xticks(x)
+        ax.set_xticklabels([variant_labels[v] for v in variants], rotation=8, ha="right")
+        ax.set_ylabel(ylabel)
+        ax.set_title(ylabel, fontsize=12)
+        if is_pp:
+            ax.set_ylim(-55, 10)
+        else:
+            ymin = min(float(r[col_name]) for r in summary_rows if r["variant"] != "original_baseline")
+            ymax = max(float(r[col_name]) for r in summary_rows if r["variant"] != "original_baseline")
+            ax.set_ylim(min(-2.5, ymin - 2.5), max(1.8, ymax + 1.8))
+        ax.grid(axis="x", visible=False)
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=10, frameon=False)
+    fig.suptitle(
+        "Performance change (Δ = Variant − Original Baseline) for strictly frozen policies\n"
+        "Negative values indicate degradation; positive Δ on V1 (VI) reflects shorter random starts",
+        fontsize=11.8,
+        fontweight="bold",
+    )
+    fig.tight_layout(rect=(0, 0.06, 1, 0.93))
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=DPI, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def plot_bonus_robustness(summary_rows: List[Dict[str, Any]], out_path: Union[str, Path]) -> Path:
+    """Backward-compatible wrapper generating the main bonus comparison figure."""
+    return plot_bonus_robustness_comparison(summary_rows, out_path)
 
 
 # ----------------------------------------------------------------- driver
@@ -302,4 +500,10 @@ def generate_all_figures(results_dir: Union[str, Path], reward_window: int = 50,
         plot_policy_comparison(policies, fig_dir / "policy_comparison.png"),
         plot_comparison(summary_rows, eval_rows, fig_dir / "algorithm_comparison.png"),
     ]
+    bonus_csv = results / "bonus_robustness_summary.csv"
+    if bonus_csv.exists():
+        b_rows = read_csv_rows(bonus_csv)
+        out.append(plot_bonus_robustness_comparison(b_rows, fig_dir / "bonus_robustness_comparison.png"))
+        out.append(plot_bonus_robustness_deltas(b_rows, fig_dir / "bonus_robustness_deltas.png"))
+        out.append(plot_bonus_robustness_comparison(b_rows, fig_dir / "bonus_robustness.png"))
     return out

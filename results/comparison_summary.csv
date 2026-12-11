@@ -1,0 +1,4 @@
+algorithm,n_runs,mean_reward_mean,mean_reward_std,std_reward_mean,std_reward_std,success_rate_mean,success_rate_std,mean_length_mean,mean_length_std,mean_collectibles_mean,mean_collectibles_std,mean_collisions_mean,mean_collisions_std,train_time_sec_mean,train_time_sec_std,episodes_to_90pct_success_mean,episodes_to_90pct_success_std,n_runs_reached_90pct,vi_iterations,vi_final_residual
+value_iteration,1,11.0,0.0,0.0,0.0,1.0,0.0,12.0,0.0,1.0,0.0,0.0,0.0,0.0054504999998243875,0.0,nan,nan,0,19.0,0.0
+q_learning,5,11.0,0.0,0.0,0.0,1.0,0.0,12.0,0.0,1.0,0.0,0.0,0.0,0.6368295600002967,0.00855211437587273,266.8,21.614809737770074,5,nan,nan
+reinforce,5,9.48,0.8497058314499202,0.0,0.0,1.0,0.0,10.4,0.8944271909999159,0.2,0.447213595499958,0.0,0.0,33.016934120000045,7.078056847388664,217.8,25.489213404889526,5,nan,nan

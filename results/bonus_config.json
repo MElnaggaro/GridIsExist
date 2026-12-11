@@ -1,0 +1,82 @@
+{
+  "protocol": "Official AIE322 Section 6 Held-Out Bonus Robustness Challenge",
+  "strictly_frozen": true,
+  "retrain_or_replan_allowed": false,
+  "frozen_immutability_verified": true,
+  "max_steps": 60,
+  "success_definition": "terminated == True at goal (5, 5); truncated episodes count as failure (0.0)",
+  "train_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "value_iteration_seed_note": "Value Iteration is deterministic on the canonical MDP; the single converged optimal policy is evaluated identically across all 5 seed-aligned slots for uniform 5x100 protocol parity.",
+  "bonus_eval_seeds": {
+    "start": 20000,
+    "end": 20099,
+    "count_per_seed": 100,
+    "total_per_method_per_condition": 500
+  },
+  "checkpoints": {
+    "value_iteration": "results\\checkpoints\\value_iteration.npz",
+    "q_learning": [
+      "results\\checkpoints\\q_learning_seed42.npz",
+      "results\\checkpoints\\q_learning_seed43.npz",
+      "results\\checkpoints\\q_learning_seed44.npz",
+      "results\\checkpoints\\q_learning_seed45.npz",
+      "results\\checkpoints\\q_learning_seed46.npz"
+    ],
+    "reinforce": [
+      "results\\checkpoints\\reinforce_seed42.pt",
+      "results\\checkpoints\\reinforce_seed43.pt",
+      "results\\checkpoints\\reinforce_seed44.pt",
+      "results\\checkpoints\\reinforce_seed45.pt",
+      "results\\checkpoints\\reinforce_seed46.pt"
+    ]
+  },
+  "conditions": {
+    "original_baseline": {
+      "label": "Original Baseline",
+      "changed_factor": "None (canonical training environment)",
+      "description": "Original deterministic 6x6 Gridworld, fixed start (0,0), canonical rewards.",
+      "kwargs": {}
+    },
+    "variant_start_dist": {
+      "label": "Variant 1: Start Shift",
+      "changed_factor": "Starting-state distribution (uniform random valid walkable start)",
+      "description": "Start sampled uniformly from valid non-terminal walkable cells; dynamics & rewards unchanged.",
+      "kwargs": {
+        "random_start": true
+      }
+    },
+    "variant_transition_slip": {
+      "label": "Variant 2: Slippery (20%)",
+      "changed_factor": "Transition dynamics (20% stochastic action slip)",
+      "description": "With p=0.20 the action is replaced by a uniform random action; start & rewards unchanged.",
+      "kwargs": {
+        "slip_prob": 0.2
+      }
+    },
+    "variant_reward_shift": {
+      "label": "Variant 3: Reward Shift (C=0)",
+      "changed_factor": "Reward schedule (collectible_reward reduced from +2.0 to 0.0)",
+      "description": "Collectible bonus reduced from +2.0 to 0.0; start (0,0) & deterministic dynamics unchanged.",
+      "kwargs": {
+        "reward_config": {
+          "goal_reward": 10.0,
+          "collectible_reward": 0.0,
+          "step_reward": -0.1,
+          "collision_reward": -0.5
+        }
+      }
+    }
+  },
+  "environment": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "torch": "2.2.2+cpu",
+    "timestamp_utc": "2026-12-11T20:26:02.205924+00:00"
+  }
+}

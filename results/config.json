@@ -1,0 +1,68 @@
+{
+  "config": {
+    "env": {
+      "max_steps": 60,
+      "rewards": {
+        "goal_reward": 10.0,
+        "collectible_reward": 2.0,
+        "step_reward": -0.1,
+        "collision_reward": -0.5
+      }
+    },
+    "gamma": 0.99,
+    "train_seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "eval": {
+      "seed_start": 10000,
+      "num_episodes": 100
+    },
+    "value_iteration": {
+      "theta": 1e-06,
+      "max_iterations": 10000,
+      "timing_repeats": 20
+    },
+    "q_learning": {
+      "num_episodes": 3000,
+      "alpha": 0.1,
+      "eps_start": 1.0,
+      "eps_min": 0.05,
+      "eps_decay": 0.998,
+      "decay_type": "exponential"
+    },
+    "reinforce": {
+      "num_episodes": 3000,
+      "lr": 0.001,
+      "hidden_dim": 64,
+      "max_grad_norm": 1.0
+    },
+    "plots": {
+      "reward_window": 50,
+      "success_window": 100
+    }
+  },
+  "train_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "eval_seeds": {
+    "start": 10000,
+    "end": 10099,
+    "count": 100
+  },
+  "environment": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "torch": "2.2.2+cpu",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "timestamp_utc": "2026-12-11T18:38:14.890710+00:00"
+  },
+  "command": "scripts/run_experiments.py"
+}

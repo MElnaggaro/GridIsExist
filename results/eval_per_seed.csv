@@ -1,0 +1,12 @@
+algorithm,train_seed,n_eval_episodes,mean_reward,std_reward,success_rate,mean_length,mean_collectibles,mean_collisions,n_unique_trajectories,train_time_sec,episodes_to_90pct_success,vi_iterations,vi_final_residual
+value_iteration,,100,11.0,0.0,1.0,12.0,1.0,0.0,1,0.0054504999998243875,nan,19,0.0
+q_learning,42,100,11.0,0.0,1.0,12.0,1.0,0.0,1,0.6337364999999409,262.0,nan,nan
+q_learning,43,100,11.0,0.0,1.0,12.0,1.0,0.0,1,0.6440166000002137,270.0,nan,nan
+q_learning,44,100,11.0,0.0,1.0,12.0,1.0,0.0,1,0.6366643000001204,302.0,nan,nan
+q_learning,45,100,11.0,0.0,1.0,12.0,1.0,0.0,1,0.6242919000005713,254.0,nan,nan
+q_learning,46,100,11.0,0.0,1.0,12.0,1.0,0.0,1,0.6454385000006369,246.0,nan,nan
+reinforce,42,100,9.1,0.0,1.0,10.0,0.0,0.0,1,29.687265300000035,214.0,nan,nan
+reinforce,43,100,9.1,0.0,1.0,10.0,0.0,0.0,1,26.539589399999386,184.0,nan,nan
+reinforce,44,100,9.1,0.0,1.0,10.0,0.0,0.0,1,28.2064919000004,205.0,nan,nan
+reinforce,45,100,9.1,0.0,1.0,10.0,0.0,0.0,1,43.273331000000326,241.0,nan,nan
+reinforce,46,100,11.0,0.0,1.0,12.0,1.0,0.0,1,37.37799300000006,245.0,nan,nan

@@ -20,10 +20,12 @@ from src.env.gridworld import (
     GridworldEnv,
     RewardConfig,
 )
+from src.env.variants import BONUS_CONDITIONS, VARIANTS, VariantGridworldEnv, make_env
 
 __all__ = [
     "ACTION_DELTAS",
     "ACTION_NAMES",
+    "BONUS_CONDITIONS",
     "CANONICAL_MAP",
     "COLLECTIBLES",
     "DOWN",
@@ -40,4 +42,7 @@ __all__ = [
     "RewardConfig",
     "START_POS",
     "UP",
+    "VARIANTS",
+    "VariantGridworldEnv",
+    "make_env",
 ]

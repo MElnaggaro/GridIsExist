@@ -1,35 +1,52 @@
-# GridIsExist — Custom 6×6 Gridworld & From-Scratch Reinforcement Learning
+# GridIsExist — Custom 6×6 Gridworld, From-Scratch RL Benchmark, Bonus Robustness & Pygame Studio
 
 [![Course](https://img.shields.io/badge/Course-AIE322%20Advanced%20ML-0A66C2)](#)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#)
-[![MDP](https://img.shields.io/badge/MDP-6x6%20%7C%20144%20States%20%7C%204%20Actions-2EA44F)](#environment-specification)
-[![Tests](https://img.shields.io/badge/Tests-38%20Passing-success)](#running-tests)
+[![MDP](https://img.shields.io/badge/MDP-6x6%20%7C%20144%20States%20%7C%204%20Actions-2EA44F)](#environment-specification--mdp-formulation)
+[![GUI](https://img.shields.io/badge/GUI-Pygame%20RL%20Studio-6366F1)](#interactive-pygame-rl-studio)
+[![Tests](https://img.shields.io/badge/Tests-71%20Passing-success)](#running-tests)
 
-**GridIsExist** is a custom deterministic **6×6 Gridworld** Markov Decision Process (MDP) environment and Reinforcement Learning benchmark built **from scratch** for the **AIE322 Advanced Machine Learning** project. It provides a unified environment supporting both **model-based planning** (`P[s][a]`) and **model-free interaction** (`reset()` / `step()`) to evaluate three core RL paradigms side-by-side:
+**GridIsExist** is a complete, end-to-end Reinforcement Learning game, multi-seed benchmark, held-out robustness study, and native **Pygame RL Studio** built **entirely from scratch** for **AIE322 — Advanced Machine Learning** (Alamein International University, Faculty of Computer Science & Engineering).
 
-1. **Dynamic Programming:** Value Iteration *(NumPy, model-based)* — **Implemented**
-2. **Temporal-Difference Learning:** Tabular Q-Learning *(NumPy, model-free)* — *Planned*
-3. **Policy-Based Learning:** REINFORCE *(PyTorch Policy Gradient, model-free)* — *Planned*
-
----
-
-## Table of Contents
-
-- [Environment Specification](#environment-specification)
-- [Implemented Baseline Results](#implemented-baseline-results)
-- [Repository Structure](#repository-structure)
-- [Quickstart & Installation](#quickstart--installation)
-- [Usage Examples](#usage-examples)
-- [Running Tests](#running-tests)
-- [Documentation](#documentation)
+**Team Members:**
+- **Mohammed Ayman** (`23101455`) — Environment & Formal MDP, Value Iteration (DP), Section 6 Bonus Robustness Challenge, Native Pygame RL Studio, Integration, Final Report & Slides
+- **Jana Hegazy** (`23101377`) — Tabular Q-Learning, PyTorch REINFORCE, Global Seeding, Unified Multi-Seed Evaluation & 300-DPI Visualization Pipeline
 
 ---
 
-## Environment Specification
+## Project Overview
 
-### Canonical 6×6 Grid Layout
+The project implements one custom deterministic **6×6 Gridworld MDP** supporting both **model-based planning** (`P[s][a]`) and **model-free interaction** (`reset()` / `step()`) to train, evaluate, and compare three core RL paradigms side-by-side:
 
-Coordinates are zero-indexed `(row, col)` with `9` fixed impassable obstacles (`X`), `2` single-use collectibles (`C0`, `C1`), start `S`, and goal `G`:
+1. **Dynamic Programming:** **Synchronous Value Iteration** *(NumPy, model-based)* — `src/agents/value_iteration.py`
+2. **Temporal-Difference Learning:** **Tabular Q-Learning** *(NumPy, model-free TD(0))* — `src/agents/q_learning.py`
+3. **Policy-Based Learning:** **Monte Carlo REINFORCE** *(PyTorch Policy Gradient, model-free)* — `src/agents/reinforce.py`
+4. **Optional Bonus Challenge (§6 — Up to +5 Points):** Strictly **frozen-policy** robustness evaluation (`5 seeds × 100 episodes/seed = 500 episodes/method/condition`, zero retraining/re-planning) across **3 single-factor unseen variants** (`variant_start_dist`, `variant_transition_slip`, `variant_reward_shift`) with `std`, `95% CI`, baseline $\Delta$, ranking analysis, and logged failure cases — `src/env/variants.py` & `scripts/run_bonus_robustness.py`
+5. **Interactive Pygame RL Studio:** Native 3-tab desktop GUI for manual play, live frozen-agent rollout, live wall editing, 60-FPS training curves, and 10-plot 300-DPI gallery — `src/gui/` & `scripts/run_gui.py`
+
+![GridIsExist Pygame RL Studio](results/figures/gui_studio_preview.png)
+
+---
+
+## Interactive Pygame RL Studio
+
+Launch the native desktop studio with one command:
+
+```bash
+python scripts/run_gui.py
+# or equivalently:
+python -m src.gui
+```
+
+- **Tab 1 — `Arena & Play`:** Play manually (`Human Play` via Arrow Keys / `WASD`) or watch **Value Iteration** (defaults to *Frozen Canonical* for Section 6 Bonus demos, with optional sandbox *Re-plan* toggle), **Tabular Q-Learning** (`Seed 42..46`), or **REINFORCE** (`Seed 42..46`). Switch live between `Baseline`, `V1: Start Dist`, `V2: Slip 20%`, `V3: Reward C=0`, and `Blocked (4,2)`, toggle `Edit Walls: ON`, toggle Policy Arrows / Value Heatmap / Path Trail, inspect live state action-values (`Q*(s,a)`, `Q(s,a)`, `pi(a|s)`), and run 20-episode batch evaluations.
+- **Tab 2 — `Live Training Lab`:** Train any algorithm live at 60 FPS with adjustable hyperparameters, live rolling reward & success curves, checkpoint saving, and one-click deployment to the Arena.
+- **Tab 3 — `Benchmark & Plots`:** Inspect `comparison_summary.csv`, the Section 6 Bonus Robustness table (`Return ± Std`, `95% CI`, `Δ Return`, `Success`, `Δ Succ`, `Rank`), and browse all **10 high-resolution (300-DPI) figures**.
+
+---
+
+## Environment Specification & MDP Formulation
+
+### Canonical 6×6 Gridworld Map
 
 ```text
      col 0  col 1  col 2  col 3  col 4  col 5
@@ -43,148 +60,104 @@ row 5:  C0    X      .      .      .      G
 
 All **27 walkable cells** form a single connected component verified via BFS (`is_connected() == True`, `is_goal_reachable() == True`).
 
-### Formal MDP Summary
+### Formal MDP Summary ($\gamma = 0.99, H = 60$)
 
 | Component | Specification |
 | :--- | :--- |
-| **State Space (`S`)** | `(row, col, collected_mask)` with 2-bit mask `00, 01, 10, 11` → **`144` states** (`104` reachable) |
-| **State Encoding** | `state_id = (row * 6 + col) * 4 + collected_mask` (`0..143`) |
-| **Action Space (`A`)** | `0: LEFT (0, -1)` · `1: DOWN (+1, 0)` · `2: RIGHT (0, +1)` · `3: UP (-1, 0)` |
-| **Transition Model (`P`)** | Deterministic `P[state][action] = [(1.0, next_state, reward, is_terminal)]` |
-| **Reward System** | Goal `(5, 5)`: **`+10.0`** · First-time `C0`/`C1`: **`+2.0`** · Normal step: **`-0.1`** · Collision: **`-0.5`** |
-| **Episode Horizon** | `max_steps = 60` (`terminated=True` at Goal; `truncated=True` at step limit) |
+| **State Space ($\mathcal{S}$)** | `(row, col, collected_mask)` with 2-bit mask `00, 01, 10, 11` $\rightarrow$ **`144` states** (`104` reachable) |
+| **Bijective Encoding** | `state_id = (row * 6 + col) * 4 + collected_mask` (`0..143`) — preserves the **Markov property** |
+| **Action Space ($\mathcal{A}$)** | `0: LEFT (0, -1)` · `1: DOWN (+1, 0)` · `2: RIGHT (0, +1)` · `3: UP (-1, 0)` |
+| **Transition Model ($P$)** | `P[state][action] = [(prob, next_state, reward, is_terminal), ...]` (`prob = 1.0` on canonical map) |
+| **Reward Function ($R$)** | Mutually exclusive: Goal `(5,5)`: **`+10.0`** · First-time `C0`/`C1`: **`+2.0`** · Step: **`-0.1`** · Collision: **`-0.5`** |
+| **Termination vs. Truncation** | `terminated = True` exclusively at Goal `(5,5)`; `truncated = True` at `max_steps = 60` if `not terminated` |
 
-> [!NOTE]
-> Embedding the 2-bit `collected_mask` inside the state ensures single-use collectible rewards remain strictly **Markovian**. Full mathematical details, state-transition diagrams, and flowcharts are documented in [docs/mdp_spec.md](docs/mdp_spec.md).
-
----
-
-## Implemented Baseline Results
-
-| Algorithm | Paradigm | Status | Iterations / Training | `V*(start)` | Eval Reward | Steps | Collectibles | Goal Reached |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Value Iteration** | Model-Based DP | **Done** | `19` iters (`delta=0.0`, `γ=0.99`, `θ=1e-6`) | `9.9240` | **`11.00`** | `12` | `1` (`C0`) | `True` |
-| **Tabular Q-Learning** | Model-Free TD | Planned | — | — | — | — | — | — |
-| **REINFORCE** | Policy Gradient | Planned | — | — | — | — | — | — |
-
-*Note: Under `γ = 0.99`, collecting `C0` and proceeding directly to `G` in 12 steps yields a higher discounted return (`9.9240`) than detouring 12 extra steps to `C1`, because discounting `+10.0` across 24 steps outweighs `C1`'s `+2.0` bonus.*
+Full mathematical derivations, Mermaid state-transition diagrams, and flowcharts are in [`docs/mdp_spec.md`](docs/mdp_spec.md).
 
 ---
 
-## Repository Structure
+## Experimental Results & Bonus Robustness Summary
 
-```text
-advanced-ML/
-├── README.md                           # Project overview, usage & verified results
-├── PROJECT_PLAN.md                     # Technical blueprint, issue specs & milestones
-├── pyproject.toml                      # Project metadata & pytest configuration
-├── requirements.txt                    # Python dependencies
-├── .gitignore
-├── docs/
-│   ├── mdp_spec.md                     # Formal MDP spec, Mermaid diagrams & pseudocode
-│   └── contribution_log.md             # Milestone & deliverable tracking log
-├── src/
-│   ├── __init__.py
-│   ├── env/
-│   │   ├── __init__.py
-│   │   └── gridworld.py                # GridworldEnv, RewardConfig & P[s][a] builder
-│   ├── agents/
-│   │   ├── __init__.py
-│   │   └── value_iteration.py          # ValueIterationAgent & standalone CLI runner
-│   ├── evaluation/
-│   │   └── __init__.py                 # Shared evaluation & plotting utilities (upcoming)
-│   └── experiments/
-│       └── __init__.py                 # Multi-seed experiment runner (upcoming)
-├── tests/
-│   ├── test_env.py                     # 31 unit tests for GridworldEnv & P[s][a]
-│   └── test_value_iteration.py         # 7 unit tests for ValueIterationAgent
-├── results/
-│   ├── value_iteration_model.npz       # Converged V*, Q*, policy* & deltas
-│   ├── value_iteration_summary.json    # Rollout trajectory & metrics JSON
-│   └── figures/                        # Saved plots & heatmaps
-├── report/                             # Final technical report deliverables
-└── presentation/                       # Presentation slides & demo materials
-```
+### 1. Canonical 6×6 Benchmark (`results/comparison_summary.csv`)
+
+Trained on **5 independent seeds (`42..46`)** and evaluated greedily across **100 disjoint held-out episodes (`10000..10099`)**:
+
+| Algorithm | Runs | Eval Mean Reward | Success Rate | Mean Steps | Collectibles | Collisions | Train Time (s) | Episodes $\to$ 90% Success |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Value Iteration** | `1` (DP) | **`11.00 ± 0.00`** | **`100%`** | `12.0` | `1.00` | `0.00` | **`0.0055 s`** *(19 iters)* | `n/a` *(DP)* |
+| **Tabular Q-Learning** | `5` seeds | **`11.00 ± 0.00`** | **`100% ± 0%`** | `12.0 ± 0.0` | `1.00 ± 0.00` | `0.00` | `0.637 ± 0.009 s` | `267 ± 22` |
+| **REINFORCE** | `5` seeds | `9.48 ± 0.85` | **`100% ± 0%`** | **`10.4 ± 0.9`** | `0.20 ± 0.45` | `0.00` | `33.017 ± 7.078 s` | **`218 ± 25`** |
+
+### 2. Section 6 Bonus Robustness — Strictly Frozen Policies (`results/bonus_robustness_summary.csv`)
+
+All three trained policies are **strictly frozen** (zero retraining, fine-tuning, or re-planning) and evaluated across **5 seeds × 100 held-out episodes = 500 episodes per method per condition** (`20000..20099`):
+
+| Condition (Single Changed Factor) | Frozen Method | Return (Mean ± Std) | 95% CI *(Seed / Pooled)* | $\Delta$ Return | Success Rate | $\Delta$ Success | Rank |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Original Baseline** *(Reference)* | VI / Q-Learning / REINFORCE | `11.00` / `11.00` / `9.48 ± 0.85` | `±0.00` / `±0.00` / `±1.06` | `0.00` | `100%` / `100%` / `100%` | `0.0 pp` | #1 / #1 / #3 |
+| **V1: Start Shift** *(Random start)* | VI / Q-Learning / REINFORCE | **`11.10`** / `3.38 ± 3.41` / `-6.15 ± 5.45` | `±0.03`* / `±4.23` / `±6.77` | **`+0.10`** / `-7.62` / `-15.63` | **`100%`** / `61.0%` / `59.8%` | `0` / `-39.0` / `-40.2 pp` | **#1** / #2 / #3 |
+| **V2: Slip 20%** *(Action slip)* | VI / Q-Learning / REINFORCE | **`10.22`** / `10.17` / `6.59 ± 0.29` | `±0.05`* / `±0.05`* / `±0.36` | **`-0.78`** / `-0.83` / `-2.89` | **`100%`** / **`100%`** / `96.8%` | `0` / `0` / `-3.2 pp` | **#1** / #2 / #3 |
+| **V3: Reward Shift** *(`C=0`)* | VI / Q-Learning / REINFORCE | `9.00` / `9.00` / **`9.08 ± 0.04`** | `±0.00` / `±0.00` / `±0.06` | `-2.00` / `-2.00` / **`-0.40`** | `100%` / `100%` / `100%` | `0.0 pp` | #2 / #2 / **#1 (FLIP)** |
+
+*\*Pooled 500-episode 95% CI shown where inter-seed std is `0.00`.* Full configs and 4 logged failure trajectories are saved in [`results/bonus_config.json`](results/bonus_config.json) and [`results/bonus_failure_cases.json`](results/bonus_failure_cases.json).
 
 ---
 
-## Quickstart & Installation
+## Installation & Dependencies
+
+Prerequisites: Python **3.10+**. Dependencies in [`requirements.txt`](requirements.txt): `numpy>=1.24.0`, `torch>=2.0.0`, `matplotlib>=3.7.0`, `seaborn>=0.12.0`, `pygame>=2.5.0`, `markdown>=3.5.0`, `pytest>=7.4.0`.
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/MElnaggaro/GridIsExist.git
 cd GridIsExist
-
-# 2. (Recommended) Create and activate a virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
-
-# 3. Install dependencies
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1   # Windows PowerShell (or: source .venv/bin/activate on Linux/macOS)
 pip install -r requirements.txt
 ```
 
 ---
 
-## Usage Examples
-
-### 1. Interact with `GridworldEnv` (Model-Free & Model-Based)
-
-```python
-from src.env.gridworld import DOWN, RIGHT, GridworldEnv
-
-env = GridworldEnv(max_steps=60)
-state, info = env.reset(seed=42)
-
-print(env.render(mode="ansi"))
-print("Transitions from state 0, action RIGHT:", env.P[0][RIGHT])
-
-next_state, reward, terminated, truncated, info = env.step(DOWN)
-print(f"next_state={next_state}, decoded={env.decode_state(next_state)}, reward={reward}")
-```
-
-### 2. Run Value Iteration from the CLI
+## Running Every Component & Reproducing Experiments
 
 ```bash
-python3 -m src.agents.value_iteration --gamma 0.99 --theta 1e-6 --max-steps 60 --output-dir results
-```
+# 1. Launch the interactive Pygame RL Studio (recommended live demo)
+python scripts/run_gui.py
 
-Outputs generated:
-- `results/value_iteration_model.npz` — serialized `V`, `Q`, `policy`, `deltas`, and hyperparameters.
-- `results/value_iteration_summary.json` — convergence metrics and full greedy rollout trajectory.
+# 2. Run each RL algorithm independently
+python -m src.agents.value_iteration --gamma 0.99 --theta 1e-6 --max-steps 60 --output-dir results
+python -m src.agents.q_learning --episodes 3000 --alpha 0.1 --gamma 0.99 --eps-decay 0.998 --seed 42
+python -m src.agents.reinforce --episodes 3000 --lr 1e-3 --gamma 0.99 --seed 42
 
-### 3. Load a Saved Value Iteration Policy in Python
+# 3. Reproduce the full canonical 5-seed benchmark & 300-DPI figures (~3 min)
+python scripts/run_experiments.py
 
-```python
-from src.agents.value_iteration import ValueIterationAgent
-from src.env.gridworld import GridworldEnv
+# 4. Reproduce the Official Section 6 Bonus Robustness experiment (strictly frozen, 6,000 episodes, ~12s)
+python scripts/run_bonus_robustness.py
 
-env = GridworldEnv()
-agent = ValueIterationAgent().load("results/value_iteration_model.npz")
-
-state, _ = env.reset()
-done = False
-while not done:
-    action = agent.select_action(state)
-    state, reward, terminated, truncated, info = env.step(action)
-    done = terminated or truncated
+# 5. Rebuild Report PDF and 13-Slide Presentation PDF
+python scripts/build_pdfs.py
 ```
 
 ---
 
 ## Running Tests
 
-Run the full test suite from the repository root (`pyproject.toml` configures `pythonpath` and verbose output automatically):
-
 ```bash
-python3 -m pytest
+pytest
 ```
 
-Current verified test status: **`38 passed`** (`31` environment & `P[s][a]` tests in `tests/test_env.py`, `7` Value Iteration tests in `tests/test_value_iteration.py`).
+Verified suite breakdown (**`71 passed`**):
+- `tests/test_env.py` — **31** Gridworld environment, reward, truncation, connectivity & `P[s][a]` tests
+- `tests/test_value_iteration.py` — **7** Value Iteration Bellman backup, hand-check & checkpoint tests
+- `tests/test_q_learning.py` — **11** Q-Learning TD target, `_NoPEnv` zero-model guard & convergence tests
+- `tests/test_reinforce.py` — **15** REINFORCE 14-dim encoding, return math, scale-only normalization & convergence tests
+- `tests/test_bonus_variants.py` — **2** single-factor isolation, interface parity & frozen-policy immutability tests
+- `tests/test_integration.py` — **5** cross-agent contract, artifact loading, variants & exhaustive Pygame GUI stress tests
 
 ---
 
-## Documentation
+## Official Project Deliverables
 
-- **Formal MDP Specification & Diagrams:** [docs/mdp_spec.md](docs/mdp_spec.md)
-- **Project Blueprint & Issue Roadmap:** [PROJECT_PLAN.md](PROJECT_PLAN.md)
-- **Contribution & Milestone Log:** [docs/contribution_log.md](docs/contribution_log.md)
+1. **Source Code & Run Instructions:** Complete repository + [`README.md`](README.md) & [`docs/mdp_spec.md`](docs/mdp_spec.md)
+2. **Game Visualization & Demonstration:** Native Pygame RL Studio (`python scripts/run_gui.py`) + 10 high-resolution `300-DPI` plots in [`results/figures/`](results/figures/)
+3. **Final Written Report & Presentation Slides:** [`report/AIE322_Report.md`](report/AIE322_Report.md), [`report/AIE322_Report.pdf`](report/AIE322_Report.pdf), [`docs/presentation_slides.pdf`](docs/presentation_slides.pdf), [`presentation/presentation_slides.md`](presentation/presentation_slides.md)
+4. **Team Contribution Log:** [`docs/CONTRIBUTION_LOG.md`](docs/CONTRIBUTION_LOG.md) (**Mohammed Ayman `23101455`** & **Jana Hegazy `23101377`**)

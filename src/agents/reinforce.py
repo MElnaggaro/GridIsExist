@@ -32,6 +32,11 @@ def encode_features(state_id: int) -> torch.Tensor:
     return features
 
 
+def encode_state(state_id: int) -> torch.Tensor:
+    """Issue #5 public name for the 14-dim state encoding (see :func:`encode_features`)."""
+    return encode_features(state_id)
+
+
 class PolicyNetwork(nn.Module):
     """MLP policy: 14 -> 64 -> 64 -> 4 (action logits)."""
 
@@ -65,6 +70,7 @@ class REINFORCEAgent:
         max_grad_norm: float = 1.0,
         seed: Optional[int] = None,
         device: Union[str, torch.device] = "cpu",
+        center_returns: bool = False,
     ) -> None:
         if seed is not None:
             torch.manual_seed(seed)
@@ -73,6 +79,7 @@ class REINFORCEAgent:
         self.gamma = float(gamma)
         self.hidden_dim = int(hidden_dim)
         self.max_grad_norm = float(max_grad_norm)
+        self.center_returns = bool(center_returns)
         self.device = torch.device(device)
         self.policy = PolicyNetwork(FEATURE_DIM, hidden_dim, NUM_ACTIONS).to(self.device)
         self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=self.lr)
@@ -121,19 +128,32 @@ class REINFORCEAgent:
         return returns
 
     @staticmethod
-    def normalize_returns(returns: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
-        """Standardize returns safely.
+    def normalize_returns(
+        returns: torch.Tensor, eps: float = 1e-8, center: bool = False
+    ) -> torch.Tensor:
+        """Scale returns by their standard deviation, safely.
+
+        By default the returns are only *scaled* (``G / std``), not mean-centered.
+        Per-episode mean-centering was found to be harmful here: in a successful
+        episode every return is positive, and subtracting the episode mean turns
+        the early (correct) actions into negative-advantage samples. The stochastic
+        policy still trains, but the greedy (argmax) policy often ends in a loop
+        (about half the seeds failed deterministic evaluation). Pass
+        ``center=True`` for classic standardization.
 
         * length <= 1: returned unchanged (std undefined).
-        * zero (near-zero) std: only mean-centered, so no division blow-up / NaN.
+        * zero (near-zero) std: no division (returns are centered if requested,
+          otherwise unchanged), so no blow-up / NaN.
         """
         if returns.numel() <= 1:
             return returns
         mean = returns.mean()
         std = returns.std(unbiased=False)
         if not torch.isfinite(std) or std.item() < eps:
-            return returns - mean
-        return (returns - mean) / (std + eps)
+            return returns - mean if center else returns
+        if center:
+            return (returns - mean) / (std + eps)
+        return returns / (std + eps)
 
     # ------------------------------------------------------------------ learning
     def update_policy(
@@ -177,7 +197,9 @@ class REINFORCEAgent:
                 collisions += int(bool(info.get("collision", False)))
                 collectibles = int(info.get("collectibles_count", collectibles))
 
-            returns = self.normalize_returns(self.compute_returns(rewards, self.gamma))
+            returns = self.normalize_returns(
+                self.compute_returns(rewards, self.gamma), center=self.center_returns
+            )
             loss = self.update_policy(log_probs, returns)
 
             self.history["episode_rewards"].append(float(sum(rewards)))

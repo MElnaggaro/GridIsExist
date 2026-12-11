@@ -49,11 +49,20 @@ def test_normalize_returns_edge_cases_have_no_nan() -> None:
     one = REINFORCEAgent.normalize_returns(torch.tensor([4.0]))
     assert torch.equal(one, torch.tensor([4.0]))
 
+    # zero std: never divides, never NaN (with and without centering)
     flat = REINFORCEAgent.normalize_returns(torch.tensor([2.0, 2.0, 2.0]))
     assert torch.isfinite(flat).all()
-    assert torch.allclose(flat, torch.zeros(3))
+    assert torch.allclose(flat, torch.tensor([2.0, 2.0, 2.0]))
+    flat_c = REINFORCEAgent.normalize_returns(torch.tensor([2.0, 2.0, 2.0]), center=True)
+    assert torch.allclose(flat_c, torch.zeros(3))
 
-    normal = REINFORCEAgent.normalize_returns(torch.tensor([1.0, 2.0, 3.0]))
+    # default: scale by std only (sign and ordering of the returns are preserved)
+    scaled = REINFORCEAgent.normalize_returns(torch.tensor([1.0, 2.0, 3.0]))
+    assert scaled.std(unbiased=False).item() == pytest.approx(1.0, abs=1e-4)
+    assert (scaled > 0).all()
+
+    # center=True: classic standardization
+    normal = REINFORCEAgent.normalize_returns(torch.tensor([1.0, 2.0, 3.0]), center=True)
     assert normal.mean().abs().item() < 1e-6
     assert normal.std(unbiased=False).item() == pytest.approx(1.0, abs=1e-4)
 
@@ -125,3 +134,53 @@ def test_update_changes_parameters() -> None:
     agent.update_policy(log_probs, returns)
     after = list(agent.policy.parameters())
     assert any(not torch.equal(b, a) for b, a in zip(before, after))
+
+def test_loss_matches_policy_gradient_objective() -> None:
+    """update_policy must minimise L = -sum_t log pi(a_t|s_t) * G_t (hand-computed)."""
+    agent = REINFORCEAgent(lr=1e-3, seed=0)
+    states = [0, 4, 8]
+    log_probs = [agent._sample(s)[1] for s in states]
+    returns = REINFORCEAgent.compute_returns([-0.1, -0.1, 10.0], 0.99)
+    expected = -sum(float(lp) * float(g) for lp, g in zip(log_probs, returns))
+    assert agent.update_policy(log_probs, returns) == pytest.approx(expected, rel=1e-5)
+
+
+class _TimeoutEnv:
+    """Never terminates: truncated after 3 steps."""
+
+    def reset(self, seed=None):
+        self.t = 0
+        return 0, {}
+
+    def step(self, action):
+        self.t += 1
+        return 0, -0.1, False, self.t >= 3, {"collision": False, "collectibles_count": 0}
+
+
+def test_truncation_is_not_counted_as_success() -> None:
+    agent = REINFORCEAgent(seed=0)
+    history = agent.train(_TimeoutEnv(), num_episodes=3, seed=0)
+    assert history["episode_steps"] == [3, 3, 3]
+    assert history["episode_success"] == [0.0, 0.0, 0.0]
+    assert agent.evaluate(_TimeoutEnv(), num_episodes=2)["success_rate"] == 0.0
+
+
+def test_evaluation_does_not_build_autograd_graph() -> None:
+    agent = REINFORCEAgent(seed=0)
+    action = agent.select_action(0, deterministic=True)
+    assert action in (0, 1, 2, 3)
+    assert all(p.grad is None for p in agent.policy.parameters())
+
+
+def test_training_learns_and_greedy_policy_reaches_goal() -> None:
+    from src.utils.seeding import set_global_seed
+
+    set_global_seed(46)
+    env = GridworldEnv()
+    agent = REINFORCEAgent(lr=1e-3, seed=46)
+    history = agent.train(env, num_episodes=3000, seed=46)
+    early = sum(history["episode_success"][:200]) / 200
+    late = sum(history["episode_success"][-200:]) / 200
+    assert late > early and late >= 0.9
+    results = agent.evaluate(env, num_episodes=3)
+    assert results["success_rate"] == 1.0
