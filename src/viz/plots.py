@@ -288,6 +288,90 @@ def plot_comparison(summary_rows: List[Dict[str, Any]], eval_rows: List[Dict[str
     return path
 
 
+BONUS_ORDER = [
+    "value_iteration_replanned",
+    "value_iteration_frozen",
+    "q_learning",
+    "reinforce",
+]
+BONUS_LABELS = {
+    "value_iteration_replanned": "VI (Re-planned)",
+    "value_iteration_frozen": "VI (Frozen)",
+    "q_learning": "Q-Learning (Frozen)",
+    "reinforce": "REINFORCE (Frozen)",
+}
+BONUS_COLORS = {
+    "value_iteration_replanned": "#0f766e",
+    "value_iteration_frozen": "#2ca02c",
+    "q_learning": "#1f77b4",
+    "reinforce": "#d62728",
+}
+
+
+def plot_bonus_robustness(summary_rows: List[Dict[str, Any]], out_path: Union[str, Path]) -> Path:
+    """Grouped bar chart of success rate and mean reward across unfamiliar game variants."""
+    apply_style()
+    variants: List[str] = []
+    variant_labels: Dict[str, str] = {}
+    for row in summary_rows:
+        v = str(row["variant"])
+        if v not in variants:
+            variants.append(v)
+            variant_labels[v] = str(row.get("variant_label", v))
+
+    algos = [a for a in BONUS_ORDER if any(r["algorithm"] == a for r in summary_rows)]
+    lookup = {(str(r["variant"]), str(r["algorithm"])): r for r in summary_rows}
+
+    fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.6))
+    x = np.arange(len(variants))
+    width = 0.8 / max(1, len(algos))
+
+    specs = [
+        ("success_rate", "Goal-reaching success rate", (0.0, 1.08)),
+        ("mean_reward", "Mean episode reward", None),
+    ]
+    for ax, (metric, ylabel, ylim) in zip(axes, specs):
+        for idx, algo in enumerate(algos):
+            offset = (idx - (len(algos) - 1) / 2.0) * width
+            means = [float(lookup[(v, algo)][f"{metric}_mean"]) for v in variants]
+            stds = [float(lookup[(v, algo)][f"{metric}_std"]) for v in variants]
+            ax.bar(
+                x + offset,
+                means,
+                width=width * 0.92,
+                yerr=stds,
+                capsize=3,
+                color=BONUS_COLORS.get(algo, "#555555"),
+                alpha=0.88,
+                label=BONUS_LABELS.get(algo, algo),
+                error_kw={"lw": 1.2},
+            )
+        if metric == "mean_reward":
+            ax.axhline(0.0, color="#666666", lw=0.8, ls="--")
+        ax.set_xticks(x)
+        ax.set_xticklabels([variant_labels[v] for v in variants], rotation=14, ha="right")
+        ax.set_ylabel(ylabel)
+        ax.set_title(ylabel, fontsize=12)
+        if ylim is not None:
+            ax.set_ylim(*ylim)
+        ax.grid(axis="x", visible=False)
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=9.5, frameon=False)
+    fig.suptitle(
+        "Bonus robustness evaluation on unfamiliar Gridworld variants (held-out seeds 10000-10099)\n"
+        "Frozen policies trained on canonical map vs. model-based Value Iteration re-planning",
+        fontsize=12.5,
+        fontweight="bold",
+    )
+    fig.tight_layout(rect=(0, 0.06, 1, 0.95))
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=DPI, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
 # ----------------------------------------------------------------- driver
 def generate_all_figures(results_dir: Union[str, Path], reward_window: int = 50, success_window: int = 100) -> List[Path]:
     """Build every required figure from the files saved in ``results_dir``."""
@@ -310,4 +394,7 @@ def generate_all_figures(results_dir: Union[str, Path], reward_window: int = 50,
         plot_policy_comparison(policies, fig_dir / "policy_comparison.png"),
         plot_comparison(summary_rows, eval_rows, fig_dir / "algorithm_comparison.png"),
     ]
+    bonus_csv = results / "bonus_robustness_summary.csv"
+    if bonus_csv.exists():
+        out.append(plot_bonus_robustness(read_csv_rows(bonus_csv), fig_dir / "bonus_robustness.png"))
     return out
