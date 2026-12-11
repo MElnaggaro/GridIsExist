@@ -3,13 +3,13 @@
 [![Course](https://img.shields.io/badge/Course-AIE322%20Advanced%20ML-0A66C2)](#)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#)
 [![MDP](https://img.shields.io/badge/MDP-6x6%20%7C%20144%20States%20%7C%204%20Actions-2EA44F)](#environment-specification)
-[![Tests](https://img.shields.io/badge/Tests-38%20Passing-success)](#running-tests)
+[![Tests](https://img.shields.io/badge/Tests-64%20Passing-success)](#running-tests)
 
 **GridIsExist** is a custom deterministic **6×6 Gridworld** Markov Decision Process (MDP) environment and Reinforcement Learning benchmark built **from scratch** for the **AIE322 Advanced Machine Learning** project. It provides a unified environment supporting both **model-based planning** (`P[s][a]`) and **model-free interaction** (`reset()` / `step()`) to evaluate three core RL paradigms side-by-side:
 
 1. **Dynamic Programming:** Value Iteration *(NumPy, model-based)* — **Implemented**
-2. **Temporal-Difference Learning:** Tabular Q-Learning *(NumPy, model-free)* — *Planned*
-3. **Policy-Based Learning:** REINFORCE *(PyTorch Policy Gradient, model-free)* — *Planned*
+2. **Temporal-Difference Learning:** Tabular Q-Learning *(NumPy, model-free)* — **Implemented**
+3. **Policy-Based Learning:** REINFORCE *(PyTorch Policy Gradient, model-free)* — **Implemented**
 
 ---
 
@@ -64,8 +64,10 @@ All **27 walkable cells** form a single connected component verified via BFS (`i
 | Algorithm | Paradigm | Status | Iterations / Training | `V*(start)` | Eval Reward | Steps | Collectibles | Goal Reached |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Value Iteration** | Model-Based DP | **Done** | `19` iters (`delta=0.0`, `γ=0.99`, `θ=1e-6`) | `9.9240` | **`11.00`** | `12` | `1` (`C0`) | `True` |
-| **Tabular Q-Learning** | Model-Free TD | Planned | — | — | — | — | — | — |
-| **REINFORCE** | Policy Gradient | Planned | — | — | — | — | — | — |
+| **Tabular Q-Learning** | Model-Free TD | **Done** | `3000` episodes × 5 seeds (`0.64 s` per seed) | — | **`11.00 ± 0.00`** | `12` | `1` | `True` (100%) |
+| **REINFORCE** | Policy Gradient | **Done** | `3000` episodes × 5 seeds (`33 s` per seed) | — | **`9.48 ± 0.85`** | `10.4` | `0.2` | `True` (100%) |
+
+*Q-Learning / REINFORCE rows: mean ± std across 5 independent training seeds (42–46), greedy evaluation on held-out seeds 10000–10099. Full tables: [results/comparison_summary.csv](results/comparison_summary.csv), [results/experiment_summary.md](results/experiment_summary.md). 4 of 5 REINFORCE seeds converge to the shortest goal path (reward 9.10, no collectibles); 1 seed also collects `C0` (11.00).*
 
 *Note: Under `γ = 0.99`, collecting `C0` and proceeding directly to `G` in 12 steps yields a higher discounted return (`9.9240`) than detouring 12 extra steps to `C1`, because discounting `+10.0` across 24 steps outweighs `C1`'s `+2.0` bonus.*
 
@@ -90,18 +92,27 @@ advanced-ML/
 │   │   └── gridworld.py                # GridworldEnv, RewardConfig & P[s][a] builder
 │   ├── agents/
 │   │   ├── __init__.py
-│   │   └── value_iteration.py          # ValueIterationAgent & standalone CLI runner
-│   ├── evaluation/
-│   │   └── __init__.py                 # Shared evaluation & plotting utilities (upcoming)
-│   └── experiments/
-│       └── __init__.py                 # Multi-seed experiment runner (upcoming)
+│   │   ├── value_iteration.py          # ValueIterationAgent & standalone CLI runner
+│   │   ├── q_learning.py               # Tabular Q-Learning (NumPy, model-free)
+│   │   └── reinforce.py                # REINFORCE (PyTorch policy gradient)
+│   ├── eval/                           # Unified evaluation (evaluate.py) & metrics (metrics.py)
+│   ├── utils/seeding.py                # Global seeding (random / NumPy / PyTorch)
+│   └── viz/plots.py                    # All figures (300 DPI)
+├── scripts/run_experiments.py          # Multi-seed train / evaluate / aggregate / plot pipeline
 ├── tests/
 │   ├── test_env.py                     # 31 unit tests for GridworldEnv & P[s][a]
-│   └── test_value_iteration.py         # 7 unit tests for ValueIterationAgent
+│   ├── test_value_iteration.py         # 7 unit tests for ValueIterationAgent
+│   ├── test_q_learning.py              # 11 unit tests for QLearningAgent
+│   └── test_reinforce.py               # 15 unit tests for REINFORCEAgent
 ├── results/
-│   ├── value_iteration_model.npz       # Converged V*, Q*, policy* & deltas
-│   ├── value_iteration_summary.json    # Rollout trajectory & metrics JSON
-│   └── figures/                        # Saved plots & heatmaps
+│   ├── training_curves.json            # Per-seed training histories (reward, length, success, ...)
+│   ├── eval_per_seed.csv               # Raw held-out evaluation, one row per run
+│   ├── comparison_summary.csv          # Aggregated comparison (mean ± std across seeds)
+│   ├── experiment_summary.md           # Auto-generated summary table
+│   ├── config.json                     # Full config, seeds & library versions
+│   ├── checkpoints/                    # Q-tables (.npz), REINFORCE models (.pt), VI model
+│   ├── value_iteration_*.{npz,json}    # Value Iteration outputs
+│   └── figures/                        # 8 figures (300 DPI)
 ├── report/                             # Final technical report deliverables
 └── presentation/                       # Presentation slides & demo materials
 ```
@@ -169,6 +180,16 @@ while not done:
     done = terminated or truncated
 ```
 
+### 4. Reproduce the full experiment (all 3 algorithms)
+
+```bash
+python3 scripts/run_experiments.py              # ~3 min: VI + 5-seed Q-Learning + 5-seed REINFORCE, 100 eval episodes each
+python3 scripts/run_experiments.py --quick      # smoke test
+python3 scripts/run_experiments.py --plots-only # rebuild figures from results/
+```
+
+Standalone runners: `python3 -m src.agents.q_learning` and `python3 -m src.agents.reinforce`.
+
 ---
 
 ## Running Tests
@@ -179,7 +200,7 @@ Run the full test suite from the repository root (`pyproject.toml` configures `p
 python3 -m pytest
 ```
 
-Current verified test status: **`38 passed`** (`31` environment & `P[s][a]` tests in `tests/test_env.py`, `7` Value Iteration tests in `tests/test_value_iteration.py`).
+Current verified test status: **`64 passed`** (`31` environment, `7` Value Iteration, `11` Q-Learning, `15` REINFORCE).
 
 ---
 

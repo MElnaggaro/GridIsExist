@@ -272,12 +272,20 @@ def plot_comparison(summary_rows: List[Dict[str, Any]], eval_rows: List[Dict[str
         ax.set_title(title, fontsize=11)
         if log:
             ax.set_yscale("log")
+        else:
+            ax.set_ylim(bottom=0)  # all plotted metrics are non-negative counts/rates
         ax.grid(axis="x", visible=False)
-    axes[0, 0].legend(loc="lower right", fontsize=8)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=9, frameon=False)
     fig.suptitle("Algorithm comparison on the canonical 6x6 Gridworld\n"
                  "Bars: mean across training seeds; error bars: ±1 std; dots: individual runs "
                  "(Value Iteration is deterministic: single run)", fontsize=12, fontweight="bold")
-    return _save(fig, out_path)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=DPI, bbox_inches="tight")
+    plt.close(fig)
+    return path
 
 
 # ----------------------------------------------------------------- driver

@@ -1,4 +1,4 @@
-"""Unit tests for the deterministic 6x6 Gridworld MDP environment...."""
+"""Unit tests for the deterministic 6x6 Gridworld MDP environment."""
 
 from collections import deque
 from typing import Dict, List, Tuple
