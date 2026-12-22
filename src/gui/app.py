@@ -423,6 +423,7 @@ class GridworldStudioApp:
             slipped=self.last_slipped,
             collected_now=(self.collectibles_count > prev_collectibles),
             goal_reached=self.terminated,
+            reward=float(reward),
         )
 
         if self.terminated:
@@ -950,11 +951,17 @@ class GridworldStudioApp:
     def _draw_header(self, w: int) -> None:
         header_rect = pygame.Rect(0, 0, w, 62)
         pygame.draw.rect(self.screen, BG_HEADER, header_rect)
-        pygame.draw.line(self.screen, BORDER_SUBTLE, (0, 61), (w, 61), 1)
+        # Sleek sunset-arcade gradient stripe along header bottom
+        seg_w = max(1, w // 4)
+        pygame.draw.line(self.screen, ACCENT_PRIMARY, (0, 61), (seg_w, 61), 2)
+        pygame.draw.line(self.screen, ACCENT_ROSE, (seg_w, 61), (seg_w * 2, 61), 2)
+        pygame.draw.line(self.screen, ACCENT_AMBER, (seg_w * 2, 61), (seg_w * 3, 61), 2)
+        pygame.draw.line(self.screen, ACCENT_EMERALD, (seg_w * 3, 61), (w, 61), 2)
 
-        # Logo emblem
+        # Logo emblem with subtle glowing outline
         badge = pygame.Rect(18, 13, 36, 36)
-        pygame.draw.rect(self.screen, ACCENT_PRIMARY, badge, border_radius=9)
+        pygame.draw.rect(self.screen, ACCENT_PRIMARY, badge, border_radius=10)
+        pygame.draw.rect(self.screen, lerp_color(ACCENT_PRIMARY, ACCENT_CYAN, 0.55), badge, width=2, border_radius=10)
         draw_text(self.screen, "RL", badge.center, size=15, bold=True, color=TEXT_PRIMARY, align="center")
 
         draw_text(self.screen, "GridIsExist Studio", (64, 11), size=18, bold=True, color=TEXT_PRIMARY)
@@ -2002,7 +2009,7 @@ class GridworldStudioApp:
         frames = 0
         try:
             while self.running:
-                dt = self.clock.tick(60) / 1000.0
+                dt = min(0.05, self.clock.tick(120) / 1000.0)
                 self.process_events()
                 self.update(dt)
                 self.render()
