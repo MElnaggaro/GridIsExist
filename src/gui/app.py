@@ -45,6 +45,7 @@ from src.env.gridworld import (
 from src.env.variants import VARIANTS, VariantGridworldEnv
 from src.eval.evaluate import evaluate_policy, make_policy_fn
 from src.eval.metrics import read_csv_rows, rolling_mean
+from src.gui.renderer3d import Gridworld3DRenderer
 from src.gui.theme import (
     ACCENT_AMBER,
     ACCENT_CYAN,
@@ -165,6 +166,11 @@ class GridworldStudioApp:
         self.show_arrows: bool = True
         self.show_heatmap: bool = True
         self.show_trail: bool = True
+        self.view_mode: str = "3d"  # "3d" perspective models | "2d" top-down
+        self.renderer_3d: Gridworld3DRenderer = Gridworld3DRenderer()
+        self.viewport_3d: pygame.Rect = pygame.Rect(0, 0, 1, 1)
+        self._orbit_dragging: bool = False
+        self._drag_last_pos: Tuple[int, int] = (0, 0)
         self.playing: bool = False
         self.speed_idx: int = 1  # 2x default
         self.episode_seed: int = 42
@@ -300,6 +306,7 @@ class GridworldStudioApp:
         self.trail = [(r, c)]
         self.anim_pos = [float(r), float(c)]
         self._step_accum = 0.0
+        self.renderer_3d.reset_effects()
 
     def _current_q_key_and_agent(self) -> Tuple[str, Optional[QLearningAgent]]:
         if not self.q_checkpoints:
@@ -388,6 +395,8 @@ class GridworldStudioApp:
                 return
             action = self._greedy_action_for_state(self.state)
 
+        prev_state = self.state
+        prev_collectibles = self.collectibles_count
         nxt, reward, terminated, truncated, info = self.env.step(action)
         self.state = int(nxt)
         self.last_action = int(action)
@@ -405,6 +414,17 @@ class GridworldStudioApp:
         r, c, _ = GridworldEnv.decode_state(self.state)
         if not self.trail or self.trail[-1] != (r, c):
             self.trail.append((r, c))
+        self.renderer_3d.on_agent_step(
+            action=int(info.get("executed_action", action)),
+            new_row=r,
+            new_col=c,
+            moved=(self.state != prev_state),
+            collision=self.last_collision,
+            slipped=self.last_slipped,
+            collected_now=(self.collectibles_count > prev_collectibles),
+            goal_reached=self.terminated,
+            reward=float(reward),
+        )
 
         if self.terminated:
             self.playing = False
@@ -667,6 +687,37 @@ class GridworldStudioApp:
             self.show_heatmap = not self.show_heatmap
         elif key == "toggle_trail":
             self.show_trail = not self.show_trail
+        elif key == "view:2d":
+            self.view_mode = "2d"
+            self._orbit_dragging = False
+            self._set_toast("Switched to 2D Top-Down View", ACCENT_CYAN)
+        elif key == "view:3d":
+            self.view_mode = "3d"
+            self._set_toast("Switched to 3D Perspective View — drag or Q/E to orbit, wheel to zoom", ACCENT_PRIMARY)
+        elif key == "toggle_view":
+            self.handle_action("view:2d" if self.view_mode == "3d" else "view:3d")
+        elif key == "cam:hero":
+            self.renderer_3d.camera.set_preset("hero")
+        elif key == "cam:iso":
+            self.renderer_3d.camera.set_preset("iso")
+        elif key == "cam:low":
+            self.renderer_3d.camera.set_preset("low")
+        elif key == "cam:top3d":
+            self.renderer_3d.camera.set_preset("top3d")
+        elif key == "cam:orbit":
+            self.renderer_3d.camera.auto_orbit = not self.renderer_3d.camera.auto_orbit
+            self._set_toast(
+                f"3D Auto-Orbit {'ON' if self.renderer_3d.camera.auto_orbit else 'OFF'}",
+                ACCENT_CYAN,
+            )
+        elif key == "cam:rot_l":
+            self.renderer_3d.camera.orbit_by(-18.0)
+        elif key == "cam:rot_r":
+            self.renderer_3d.camera.orbit_by(18.0)
+        elif key == "cam:zoom_in":
+            self.renderer_3d.camera.zoom_by(-0.8)
+        elif key == "cam:zoom_out":
+            self.renderer_3d.camera.zoom_by(0.8)
         elif key == "play_pause":
             if self.controller == "human":
                 self._set_toast("Switch to an RL agent to auto-play, or use Arrow keys / WASD!", ACCENT_AMBER)
@@ -774,11 +825,39 @@ class GridworldStudioApp:
                         self.handle_action(btn.key)
                         break
                 else:
-                    if self.active_tab == "arena" and self.edit_obstacles:
-                        for cell, rect in self.grid_cell_rects.items():
-                            if rect.collidepoint(pos):
-                                self._toggle_custom_obstacle(cell)
-                                break
+                    if self.active_tab == "arena":
+                        if self.view_mode == "3d" and self.viewport_3d.collidepoint(pos):
+                            if self.edit_obstacles:
+                                picked = self.renderer_3d.camera.pick_cell(pos[0], pos[1])
+                                if picked is not None:
+                                    self._toggle_custom_obstacle(picked)
+                            else:
+                                self._orbit_dragging = True
+                                self._drag_last_pos = pos
+                        elif self.view_mode == "2d" and self.edit_obstacles:
+                            for cell, rect in self.grid_cell_rects.items():
+                                if rect.collidepoint(pos):
+                                    self._toggle_custom_obstacle(cell)
+                                    break
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (2, 3):
+                if self.active_tab == "arena" and self.view_mode == "3d" and self.viewport_3d.collidepoint(event.pos):
+                    self._orbit_dragging = True
+                    self._drag_last_pos = event.pos
+            elif event.type == pygame.MOUSEBUTTONUP and event.button in (1, 2, 3):
+                self._orbit_dragging = False
+            elif event.type == pygame.MOUSEMOTION:
+                if self._orbit_dragging and self.active_tab == "arena" and self.view_mode == "3d":
+                    dx = event.pos[0] - self._drag_last_pos[0]
+                    dy = event.pos[1] - self._drag_last_pos[1]
+                    self._drag_last_pos = event.pos
+                    self.renderer_3d.camera.orbit_by(-dx * 0.45, dy * 0.32)
+            elif event.type == pygame.MOUSEWHEEL:
+                if (
+                    self.active_tab == "arena"
+                    and self.view_mode == "3d"
+                    and self.viewport_3d.collidepoint(pygame.mouse.get_pos())
+                ):
+                    self.renderer_3d.camera.zoom_by(-event.y * 0.55)
             elif event.type == pygame.KEYDOWN:
                 self._handle_key(event.key)
 
@@ -798,6 +877,16 @@ class GridworldStudioApp:
                 self.handle_action("step_once")
             elif key == pygame.K_r:
                 self.handle_action("reset_ep")
+            elif key == pygame.K_v:
+                self.handle_action("toggle_view")
+            elif self.view_mode == "3d" and key == pygame.K_q:
+                self.renderer_3d.camera.orbit_by(-16.0)
+            elif self.view_mode == "3d" and key == pygame.K_e:
+                self.renderer_3d.camera.orbit_by(16.0)
+            elif self.view_mode == "3d" and key == pygame.K_LEFTBRACKET:
+                self.renderer_3d.camera.zoom_by(0.75)
+            elif self.view_mode == "3d" and key == pygame.K_RIGHTBRACKET:
+                self.renderer_3d.camera.zoom_by(-0.75)
             elif self.controller == "human":
                 keymap = {
                     pygame.K_LEFT: LEFT,
@@ -820,6 +909,7 @@ class GridworldStudioApp:
         self.anim_pos[1] += (float(target_c) - self.anim_pos[1]) * rate
         if self.collision_flash > 0.0:
             self.collision_flash = max(0.0, self.collision_flash - dt * 2.8)
+        self.renderer_3d.update(dt)
 
         # Auto-step Arena rollout
         if self.active_tab == "arena" and self.playing and self.controller != "human":
@@ -861,11 +951,17 @@ class GridworldStudioApp:
     def _draw_header(self, w: int) -> None:
         header_rect = pygame.Rect(0, 0, w, 62)
         pygame.draw.rect(self.screen, BG_HEADER, header_rect)
-        pygame.draw.line(self.screen, BORDER_SUBTLE, (0, 61), (w, 61), 1)
+        # Sleek sunset-arcade gradient stripe along header bottom
+        seg_w = max(1, w // 4)
+        pygame.draw.line(self.screen, ACCENT_PRIMARY, (0, 61), (seg_w, 61), 2)
+        pygame.draw.line(self.screen, ACCENT_ROSE, (seg_w, 61), (seg_w * 2, 61), 2)
+        pygame.draw.line(self.screen, ACCENT_AMBER, (seg_w * 2, 61), (seg_w * 3, 61), 2)
+        pygame.draw.line(self.screen, ACCENT_EMERALD, (seg_w * 3, 61), (w, 61), 2)
 
-        # Logo emblem
+        # Logo emblem with subtle glowing outline
         badge = pygame.Rect(18, 13, 36, 36)
-        pygame.draw.rect(self.screen, ACCENT_PRIMARY, badge, border_radius=9)
+        pygame.draw.rect(self.screen, ACCENT_PRIMARY, badge, border_radius=10)
+        pygame.draw.rect(self.screen, lerp_color(ACCENT_PRIMARY, ACCENT_CYAN, 0.55), badge, width=2, border_radius=10)
         draw_text(self.screen, "RL", badge.center, size=15, bold=True, color=TEXT_PRIMARY, align="center")
 
         draw_text(self.screen, "GridIsExist Studio", (64, 11), size=18, bold=True, color=TEXT_PRIMARY)
@@ -895,7 +991,7 @@ class GridworldStudioApp:
         pygame.draw.line(self.screen, BORDER_SUBTLE, (0, h - 32), (w, h - 32), 1)
         pygame.draw.circle(self.screen, self.toast_color, (24, h - 16), 4)
         draw_text(self.screen, self.toast_msg, (36, h - 16), size=12, color=TEXT_SECONDARY, align="midleft")
-        fps_txt = f"{self.clock.get_fps():4.0f} FPS  •  Keys: [1-3] Tabs  [Space] Play/Pause  [N] Step  [R] Reset"
+        fps_txt = f"{self.clock.get_fps():4.0f} FPS  •  Keys: [1-3] Tabs  [V] 2D/3D  [Space] Play  [N] Step  [R] Reset"
         draw_text(self.screen, fps_txt, (w - 18, h - 16), size=11, color=TEXT_MUTED, mono=True, align="midright")
 
     # ------------------------------------------------------------------ Tab 1: Arena
@@ -1107,25 +1203,35 @@ class GridworldStudioApp:
         _, _, mask = GridworldEnv.decode_state(self.state)
         accent = ALGO_COLORS.get(self.controller, ACCENT_CYAN)
 
-        # Header info
+        # Header info + 2D / 3D View Switcher
         title = (
             f"6x6 Gridworld Arena  |  Mask {mask:02b} "
             f"(C0: {'collected' if mask & 1 else 'active'}, C1: {'collected' if mask & 2 else 'active'})"
         )
-        draw_text(self.screen, title, (center.x + 18, center.y + 14), size=15, bold=True, color=TEXT_PRIMARY)
+        draw_text(self.screen, title, (center.x + 18, center.y + 13), size=14, bold=True, color=TEXT_PRIMARY)
         sub = VARIANTS[self.variant_key]["description"]
-        draw_text(self.screen, sub, (center.x + 18, center.y + 36), size=12, color=TEXT_SECONDARY)
+        draw_text(self.screen, sub, (center.x + 18, center.y + 35), size=11, color=TEXT_SECONDARY)
 
-        board_pad_top = 74
-        avail_w = center.width - 56
-        avail_h = center.height - board_pad_top - 32
-        cell_size = max(48, min(avail_w // GRID_COLS, avail_h // GRID_ROWS))
-        grid_w = cell_size * GRID_COLS
-        grid_h = cell_size * GRID_ROWS
-        gx = center.x + (center.width - grid_w) // 2 + 8
-        gy = center.y + board_pad_top + (avail_h - grid_h) // 2
+        sw_w = 64
+        sw_y = center.y + 12
+        self._add_btn(
+            "view:2d",
+            pygame.Rect(center.right - 2 * sw_w - 20, sw_y, sw_w, 28),
+            "2D",
+            active=(self.view_mode == "2d"),
+            accent=ACCENT_CYAN,
+            font_size=12,
+        )
+        self._add_btn(
+            "view:3d",
+            pygame.Rect(center.right - sw_w - 14, sw_y, sw_w, 28),
+            "3D",
+            active=(self.view_mode == "3d"),
+            accent=ACCENT_PRIMARY,
+            font_size=12,
+        )
 
-        # Compute min/max cell values for current mask heatmap
+        # Compute min/max cell values for current mask heatmap (shared by 2D & 3D)
         walkable_vals: List[float] = []
         cell_vals: Dict[Tuple[int, int], float] = {}
         for r in range(GRID_ROWS):
@@ -1138,6 +1244,78 @@ class GridworldStudioApp:
                 walkable_vals.append(val)
         vmin = min(walkable_vals) if walkable_vals else 0.0
         vmax = max(walkable_vals) if walkable_vals else 1.0
+
+        if self.view_mode == "3d":
+            vp = pygame.Rect(center.x + 14, center.y + 58, center.width - 28, center.height - 104)
+            self.viewport_3d = vp
+            self.renderer_3d.render(
+                surface=self.screen,
+                viewport=vp,
+                env=self.env,
+                state_id=self.state,
+                anim_pos=self.anim_pos,
+                controller=self.controller,
+                accent=accent,
+                show_heatmap=self.show_heatmap,
+                show_arrows=self.show_arrows,
+                show_trail=self.show_trail,
+                trail=self.trail,
+                cell_vals=cell_vals,
+                vmin=vmin,
+                vmax=vmax,
+                greedy_action_fn=self._greedy_action_for_state,
+                collision_flash=self.collision_flash,
+                edit_obstacles=self.edit_obstacles,
+                mouse_pos=pygame.mouse.get_pos(),
+            )
+
+            # Bottom 3D camera controls bar
+            bar_y = vp.bottom + 8
+            bx = vp.x
+            cam = self.renderer_3d.camera
+            presets = [
+                ("cam:hero", "Hero", "hero", 56),
+                ("cam:iso", "Iso", "iso", 46),
+                ("cam:low", "Low", "low", 46),
+                ("cam:top3d", "Top", "top3d", 46),
+            ]
+            for pkey, plabel, pname, pw in presets:
+                self._add_btn(
+                    pkey,
+                    pygame.Rect(bx, bar_y, pw, 26),
+                    plabel,
+                    active=(not cam.auto_orbit and cam.preset_name == pname),
+                    accent=ACCENT_PRIMARY,
+                    font_size=11,
+                )
+                bx += pw + 5
+            self._add_btn(
+                "cam:orbit",
+                pygame.Rect(bx, bar_y, 62, 26),
+                "Orbit",
+                active=cam.auto_orbit,
+                accent=ACCENT_TEAL,
+                font_size=11,
+            )
+            bx += 70
+
+            for akey, alabel in (("cam:rot_l", "<"), ("cam:rot_r", ">"), ("cam:zoom_out", "-"), ("cam:zoom_in", "+")):
+                self._add_btn(akey, pygame.Rect(bx, bar_y, 28, 26), alabel, font_size=12)
+                bx += 32
+
+            hint_txt = "Drag/Q/E: Orbit • Wheel: Zoom"
+            if vp.right - bx >= 150:
+                draw_text(self.screen, hint_txt, (vp.right - 2, bar_y + 13), size=11, color=TEXT_MUTED, align="midright")
+            return
+
+        board_pad_top = 74
+        avail_w = center.width - 56
+        avail_h = center.height - board_pad_top - 32
+        cell_size = max(48, min(avail_w // GRID_COLS, avail_h // GRID_ROWS))
+        grid_w = cell_size * GRID_COLS
+        grid_h = cell_size * GRID_ROWS
+        gx = center.x + (center.width - grid_w) // 2 + 8
+        gy = center.y + board_pad_top + (avail_h - grid_h) // 2
 
         # Coordinate labels
         for c in range(GRID_COLS):
@@ -1214,13 +1392,17 @@ class GridworldStudioApp:
                     rad = max(9, cell_size // 6)
                     diamond = [(cx, cy - rad), (cx + rad, cy), (cx, cy + rad), (cx - rad, cy)]
                     if not collected_already:
-                        pygame.draw.polygon(self.screen, ACCENT_AMBER, diamond)
-                        pygame.draw.polygon(self.screen, (254, 243, 199), diamond, width=2)
+                        c_rew = float(self.env.collectible_reward)
+                        c_fill = ACCENT_AMBER if c_rew > 0 else (168, 162, 158)
+                        c_edge = (254, 243, 199) if c_rew > 0 else (214, 211, 209)
+                        c_pill_bg = (146, 64, 14) if c_rew > 0 else (71, 85, 105)
+                        pygame.draw.polygon(self.screen, c_fill, diamond)
+                        pygame.draw.polygon(self.screen, c_edge, diamond, width=2)
                         draw_pill(
                             self.screen,
-                            f"C{cid} +2",
+                            f"C{cid} +{c_rew:g}",
                             (rect.x + 5, rect.y + 5),
-                            (146, 64, 14),
+                            c_pill_bg,
                             size=10,
                             pad_x=5,
                             pad_y=2,
@@ -1390,8 +1572,16 @@ class GridworldStudioApp:
         if self.batch_eval_summary is None:
             draw_text(
                 self.screen,
-                "Click above to evaluate 20 held-out seeds\non the active variant & custom walls.",
-                box.center,
+                "Click above to evaluate 20 held-out seeds",
+                (box.centerx, box.centery - 9),
+                size=11,
+                color=TEXT_MUTED,
+                align="center",
+            )
+            draw_text(
+                self.screen,
+                "on the active variant & custom walls.",
+                (box.centerx, box.centery + 9),
                 size=11,
                 color=TEXT_MUTED,
                 align="center",
@@ -1819,7 +2009,7 @@ class GridworldStudioApp:
         frames = 0
         try:
             while self.running:
-                dt = self.clock.tick(60) / 1000.0
+                dt = min(0.05, self.clock.tick(120) / 1000.0)
                 self.process_events()
                 self.update(dt)
                 self.render()

@@ -280,3 +280,101 @@ def test_pygame_gui_exhaustive_reinforce_and_all_controls(tmp_path: Path) -> Non
         assert app.active_tab == "arena"
     finally:
         app.close()
+
+
+def test_pygame_gui_3d_mode_models_camera_picking_and_particles() -> None:
+    """Verify 3D perspective view, camera orbit/zoom/presets, 3D ray picking, and particles."""
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import pygame
+    from src.gui.app import GridworldStudioApp
+    from src.gui.renderer3d import _cell_center_xz
+
+    app = GridworldStudioApp(headless=True)
+    try:
+        # Starts in 3D mode and toggles cleanly to 2D and back via action and V key
+        assert app.view_mode == "3d"
+        app.render()
+        app._handle_key(pygame.K_v)
+        assert app.view_mode == "2d"
+        app.render()
+        app.handle_action("view:3d")
+        assert app.view_mode == "3d"
+        app.render()
+
+        # Exercise all camera presets, auto-orbit, keyboard orbit/zoom, mouse drag, and wheel
+        for cam_act in ("cam:iso", "cam:low", "cam:top3d", "cam:hero", "cam:orbit", "cam:orbit", "cam:rot_l", "cam:rot_r", "cam:zoom_in", "cam:zoom_out"):
+            app.handle_action(cam_act)
+            app.update(0.05)
+            app.render()
+        for k in (pygame.K_q, pygame.K_e, pygame.K_LEFTBRACKET, pygame.K_RIGHTBRACKET):
+            app._handle_key(k)
+            app.update(0.03)
+        app.handle_action("cam:hero")
+        for _ in range(30):
+            app.update(0.05)
+        app.render()
+
+        # Exact 3D ray-to-ground picking: project center of (2, 2) and click to toggle custom wall
+        wx, wz = _cell_center_xz(2.0, 2.0)
+        proj = app.renderer_3d.camera.project_point((wx, 0.0, wz))
+        assert proj is not None
+        picked = app.renderer_3d.camera.pick_cell(proj[0], proj[1])
+        assert picked == (2, 2)
+
+        app.handle_action("toggle_edit_obs")
+        pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (proj[0], proj[1])}))
+        app.process_events()
+        assert (2, 2) in app.custom_obstacles
+        app.render()
+        # Click again to remove
+        pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (proj[0], proj[1])}))
+        app.process_events()
+        assert (2, 2) not in app.custom_obstacles
+        app.handle_action("toggle_edit_obs")
+
+        # Mouse drag orbit when Edit Walls is OFF + wheel zoom
+        vp_center = app.viewport_3d.center
+        yaw_before = app.renderer_3d.camera._target_yaw
+        pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": vp_center}))
+        pygame.event.post(pygame.event.Event(pygame.MOUSEMOTION, {"pos": (vp_center[0] + 40, vp_center[1] - 10)}))
+        pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": (vp_center[0] + 40, vp_center[1] - 10)}))
+        pygame.event.post(pygame.event.Event(pygame.MOUSEWHEEL, {"x": 0, "y": 1}))
+        app.process_events()
+        assert app.renderer_3d.camera._target_yaw != yaw_before
+        app.update(0.05)
+        app.render()
+
+        # Full VI episode in 3D: spawns collectible + goal particle bursts and reaches goal cleanly
+        app.handle_action("ctrl:value_iteration")
+        app.handle_action("var:original_baseline")
+        app.reset_arena_episode()
+        saw_particles = False
+        for _ in range(15):
+            app.step_arena()
+            if app.renderer_3d.particles:
+                saw_particles = True
+            app.update(0.03)
+            app.render()
+            if app.terminated:
+                break
+        assert app.terminated
+        assert saw_particles
+
+        # Exercise Human, Q-Learning, REINFORCE on Bonus Variants in 3D
+        for ctrl, vkey in (
+            ("human", "variant_start_dist"),
+            ("q_learning", "variant_transition_slip"),
+            ("reinforce", "variant_reward_shift"),
+        ):
+            app.handle_action(f"ctrl:{ctrl}")
+            app.handle_action(f"var:{vkey}")
+            if ctrl == "human":
+                app._handle_key(pygame.K_DOWN)
+                app._handle_key(pygame.K_RIGHT)
+            else:
+                for _ in range(5):
+                    app.step_arena()
+            app.update(0.05)
+            app.render()
+    finally:
+        app.close()

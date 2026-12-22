@@ -3,8 +3,8 @@
 [![Course](https://img.shields.io/badge/Course-AIE322%20Advanced%20ML-0A66C2)](#)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#)
 [![MDP](https://img.shields.io/badge/MDP-6x6%20%7C%20144%20States%20%7C%204%20Actions-2EA44F)](#environment-specification--mdp-formulation)
-[![GUI](https://img.shields.io/badge/GUI-Pygame%20RL%20Studio-6366F1)](#interactive-pygame-rl-studio)
-[![Tests](https://img.shields.io/badge/Tests-71%20Passing-success)](#running-tests)
+[![GUI](https://img.shields.io/badge/GUI-Pygame%202D%2F3D%20RL%20Studio-6366F1)](#interactive-pygame-rl-studio)
+[![Tests](https://img.shields.io/badge/Tests-72%20Passing-success)](#running-tests)
 
 **GridIsExist** is a complete, end-to-end Reinforcement Learning game, multi-seed benchmark, held-out robustness study, and native **Pygame RL Studio** built **entirely from scratch** for **AIE322 — Advanced Machine Learning** (Alamein International University, Faculty of Computer Science & Engineering).
 
@@ -38,7 +38,7 @@ python scripts/run_gui.py
 python -m src.gui
 ```
 
-- **Tab 1 — `Arena & Play`:** Play manually (`Human Play` via Arrow Keys / `WASD`) or watch **Value Iteration** (defaults to *Frozen Canonical* for Section 6 Bonus demos, with optional sandbox *Re-plan* toggle), **Tabular Q-Learning** (`Seed 42..46`), or **REINFORCE** (`Seed 42..46`). Switch live between `Baseline`, `V1: Start Dist`, `V2: Slip 20%`, `V3: Reward C=0`, and `Blocked (4,2)`, toggle `Edit Walls: ON`, toggle Policy Arrows / Value Heatmap / Path Trail, inspect live state action-values (`Q*(s,a)`, `Q(s,a)`, `pi(a|s)`), and run 20-episode batch evaluations.
+- **Tab 1 — `Arena & Play` (2D & 3D Mode):** Toggle seamlessly between **3D Perspective View** (procedural 3D Autonomous Robot with facing/hop/collision/slip animations, beveled Sci-Fi Monolith obstacles, spinning golden Collectible crystals, glowing Emerald Goal Portal with light beam, 3D particle bursts, orbital camera drag/presets/`Q`/`E`/wheel zoom, and exact 3D ray-picked wall editing — press **`V`** or click **`2D`/`3D`**) and **2D Top-Down View**. Play manually (`Human Play` via Arrow Keys / `WASD`) or watch **Value Iteration** (defaults to *Frozen Canonical* for Section 6 Bonus demos, with optional sandbox *Re-plan* toggle), **Tabular Q-Learning** (`Seed 42..46`), or **REINFORCE** (`Seed 42..46`). Switch live between `Baseline`, `V1: Start Dist`, `V2: Slip 20%`, `V3: Reward C=0`, and `Blocked (4,2)`, toggle `Edit Walls: ON`, toggle Policy Arrows / Value Heatmap / Path Trail, inspect live state action-values (`Q*(s,a)`, `Q(s,a)`, `pi(a|s)`), and run 20-episode batch evaluations.
 - **Tab 2 — `Live Training Lab`:** Train any algorithm live at 60 FPS with adjustable hyperparameters, live rolling reward & success curves, checkpoint saving, and one-click deployment to the Arena.
 - **Tab 3 — `Benchmark & Plots`:** Inspect `comparison_summary.csv`, the Section 6 Bonus Robustness table (`Return ± Std`, `95% CI`, `Δ Return`, `Success`, `Δ Succ`, `Rank`), and browse all **10 high-resolution (300-DPI) figures**.
 
@@ -145,13 +145,13 @@ python scripts/build_pdfs.py
 pytest
 ```
 
-Verified suite breakdown (**`71 passed`**):
+Verified suite breakdown (**`72 passed`**):
 - `tests/test_env.py` — **31** Gridworld environment, reward, truncation, connectivity & `P[s][a]` tests
 - `tests/test_value_iteration.py` — **7** Value Iteration Bellman backup, hand-check & checkpoint tests
 - `tests/test_q_learning.py` — **11** Q-Learning TD target, `_NoPEnv` zero-model guard & convergence tests
 - `tests/test_reinforce.py` — **15** REINFORCE 14-dim encoding, return math, scale-only normalization & convergence tests
 - `tests/test_bonus_variants.py` — **2** single-factor isolation, interface parity & frozen-policy immutability tests
-- `tests/test_integration.py` — **5** cross-agent contract, artifact loading, variants & exhaustive Pygame GUI stress tests
+- `tests/test_integration.py` — **6** cross-agent contract, artifact loading, variants & exhaustive Pygame 2D/3D GUI stress tests
 
 ---
 

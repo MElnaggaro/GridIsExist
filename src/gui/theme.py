@@ -9,25 +9,25 @@ import pygame
 
 Color = Tuple[int, int, int]
 
-# Core dark-slate palette
-BG_CANVAS: Color = (13, 17, 26)
-BG_HEADER: Color = (18, 24, 38)
-BG_CARD: Color = (22, 29, 45)
-BG_CARD_ALT: Color = (28, 37, 56)
-BG_HOVER: Color = (38, 50, 76)
-BORDER_SUBTLE: Color = (45, 58, 86)
-BORDER_ACTIVE: Color = (99, 102, 241)
+# Vibrant "Twilight Sky-Island" stylized game palette (warm, joyful & cohesive)
+BG_CANVAS: Color = (18, 16, 36)            # Warm deep twilight plum
+BG_HEADER: Color = (25, 22, 48)            # Elevated indigo-plum bar
+BG_CARD: Color = (30, 26, 56)              # Soft twilight card surface
+BG_CARD_ALT: Color = (39, 34, 72)          # Nested control surface
+BG_HOVER: Color = (54, 48, 96)             # Crisp interactive hover
+BORDER_SUBTLE: Color = (62, 55, 108)       # Warm lavender-slate outline
+BORDER_ACTIVE: Color = (167, 139, 250)     # Soft luminous violet
 
-TEXT_PRIMARY: Color = (241, 245, 249)
-TEXT_SECONDARY: Color = (148, 163, 184)
-TEXT_MUTED: Color = (100, 116, 139)
+TEXT_PRIMARY: Color = (252, 249, 245)      # Warm pearl white
+TEXT_SECONDARY: Color = (196, 189, 222)    # Soft pastel lavender
+TEXT_MUTED: Color = (138, 130, 172)        # Muted twilight lavender
 
-ACCENT_PRIMARY: Color = (99, 102, 241)     # Indigo
-ACCENT_CYAN: Color = (56, 189, 248)        # Sky cyan
-ACCENT_EMERALD: Color = (16, 185, 129)     # Emerald green
-ACCENT_AMBER: Color = (245, 158, 11)       # Warm gold
-ACCENT_ROSE: Color = (244, 63, 94)         # Rose red
-ACCENT_TEAL: Color = (20, 184, 166)        # Teal
+ACCENT_PRIMARY: Color = (152, 114, 255)    # Playful Royal Violet
+ACCENT_CYAN: Color = (56, 198, 255)        # Bright Sky Blue
+ACCENT_EMERALD: Color = (46, 213, 152)     # Lush Meadow Emerald
+ACCENT_AMBER: Color = (255, 196, 54)       # Sunny Arcade Gold
+ACCENT_ROSE: Color = (255, 102, 146)       # Vibrant Coral-Pink
+ACCENT_TEAL: Color = (48, 213, 200)        # Tropical Aqua
 
 ALGO_COLORS: Dict[str, Color] = {
     "human": ACCENT_AMBER,
@@ -36,20 +36,23 @@ ALGO_COLORS: Dict[str, Color] = {
     "reinforce": ACCENT_ROSE,
 }
 
-# Gridworld tile colors
-TILE_BASE: Color = (29, 38, 58)
-TILE_GRID_LINE: Color = (46, 59, 88)
-TILE_OBSTACLE: Color = (40, 46, 62)
-TILE_CUSTOM_OBS: Color = (78, 42, 52)
-TILE_START: Color = (30, 64, 135)
-TILE_GOAL: Color = (16, 112, 82)
+# Stylized warm game board tile colors
+TILE_BASE: Color = (64, 58, 104)
+TILE_GRID_LINE: Color = (94, 86, 146)
+TILE_OBSTACLE: Color = (72, 58, 86)
+TILE_CUSTOM_OBS: Color = (138, 56, 146)
+TILE_START: Color = (46, 134, 222)
+TILE_GOAL: Color = (28, 168, 122)
 
 _FONT_CACHE: Dict[Tuple[int, bool, bool], pygame.font.Font] = {}
+_TEXT_CACHE: Dict[Tuple[str, int, bool, bool, Color], pygame.Surface] = {}
+_TEXT_CACHE_LIMIT = 512
 
 
 def clear_font_cache() -> None:
-    """Clear cached Pygame Font objects (must be called on init / before pygame.quit)."""
+    """Clear cached Pygame Font and text surfaces (must be called on init / before pygame.quit)."""
     _FONT_CACHE.clear()
+    _TEXT_CACHE.clear()
 
 
 def get_font(size: int = 15, bold: bool = False, mono: bool = False) -> pygame.font.Font:
@@ -78,14 +81,17 @@ def lerp_color(c1: Color, c2: Color, t: float) -> Color:
 
 
 def heatmap_color(norm: float) -> Color:
-    """Smooth 3-stop colormap (deep navy -> teal -> warm gold) for V/Q overlays."""
+    """Playful vibrant game colormap (soft twilight blue -> lagoon aqua -> meadow mint -> warm sunlit cream-gold)."""
     norm = max(0.0, min(1.0, float(norm)))
-    low: Color = (26, 42, 76)
-    mid: Color = (18, 124, 120)
-    high: Color = (212, 165, 38)
-    if norm < 0.5:
-        return lerp_color(low, mid, norm * 2.0)
-    return lerp_color(mid, high, (norm - 0.5) * 2.0)
+    s0: Color = (72, 84, 154)     # Soft Twilight Periwinkle
+    s1: Color = (56, 148, 196)    # Bright Lagoon Sky
+    s2: Color = (58, 196, 168)    # Fresh Meadow Mint
+    s3: Color = (255, 214, 102)   # Warm Sunlit Honey-Gold
+    if norm < 0.35:
+        return lerp_color(s0, s1, norm / 0.35)
+    if norm < 0.72:
+        return lerp_color(s1, s2, (norm - 0.35) / 0.37)
+    return lerp_color(s2, s3, (norm - 0.72) / 0.28)
 
 
 def draw_card(
@@ -99,6 +105,34 @@ def draw_card(
     pygame.draw.rect(surface, fill, rect, border_radius=radius)
     if border is not None and border_width > 0:
         pygame.draw.rect(surface, border, rect, width=border_width, border_radius=radius)
+        # Subtle top specular edge sheen for tactile layered card depth
+        if rect.width > radius * 2 + 6 and rect.height >= 28:
+            sheen = lerp_color(border, (226, 236, 255), 0.22)
+            pygame.draw.line(
+                surface,
+                sheen,
+                (rect.x + radius, rect.y + 1),
+                (rect.right - radius, rect.y + 1),
+                1,
+            )
+
+
+def _render_cached_text(
+    text: str,
+    size: int,
+    color: Color,
+    bold: bool,
+    mono: bool,
+) -> pygame.Surface:
+    key = (text, int(size), bool(bold), bool(mono), color)
+    surf = _TEXT_CACHE.get(key)
+    if surf is None:
+        if len(_TEXT_CACHE) >= _TEXT_CACHE_LIMIT:
+            _TEXT_CACHE.clear()
+        font = get_font(size=size, bold=bold, mono=mono)
+        surf = font.render(text, True, color)
+        _TEXT_CACHE[key] = surf
+    return surf
 
 
 def draw_text(
@@ -111,8 +145,7 @@ def draw_text(
     mono: bool = False,
     align: str = "topleft",
 ) -> pygame.Rect:
-    font = get_font(size=size, bold=bold, mono=mono)
-    rendered = font.render(str(text), True, color)
+    rendered = _render_cached_text(str(text), size, color, bold, mono)
     rect = rendered.get_rect()
     setattr(rect, align, pos)
     surface.blit(rendered, rect)
@@ -130,13 +163,14 @@ def draw_pill(
     pad_y: int = 4,
     align: str = "topleft",
 ) -> pygame.Rect:
-    font = get_font(size=size, bold=True)
-    rendered = font.render(str(text), True, fg)
+    rendered = _render_cached_text(str(text), size, fg, True, False)
     w = rendered.get_width() + 2 * pad_x
     h = rendered.get_height() + 2 * pad_y
     rect = pygame.Rect(0, 0, w, h)
     setattr(rect, align, pos)
     pygame.draw.rect(surface, bg, rect, border_radius=h // 2)
+    rim = lerp_color(bg, (255, 255, 255), 0.25)
+    pygame.draw.rect(surface, rim, rect, width=1, border_radius=h // 2)
     surface.blit(rendered, (rect.x + pad_x, rect.y + pad_y))
     return rect
 
@@ -165,24 +199,33 @@ class UIButton:
     def draw(self, surface: pygame.Surface, mouse_pos: Tuple[int, int]) -> None:
         hovered = self.enabled and self.rect.collidepoint(mouse_pos)
         if not self.enabled:
-            bg = (20, 25, 38)
-            border = (35, 44, 64)
+            bg = (22, 19, 42)
+            border = (42, 37, 74)
             fg = TEXT_MUTED
         elif self.active:
-            bg = lerp_color(BG_CARD_ALT, self.accent, 0.35 if not hovered else 0.48)
-            border = self.accent
+            bg = lerp_color(BG_CARD_ALT, self.accent, 0.38 if not hovered else 0.50)
+            border = lerp_color(self.accent, (255, 255, 255), 0.18 if hovered else 0.04)
             fg = TEXT_PRIMARY
         elif hovered:
-            bg = BG_HOVER
-            border = lerp_color(BORDER_SUBTLE, self.accent, 0.5)
+            bg = lerp_color(BG_HOVER, self.accent, 0.16)
+            border = lerp_color(BORDER_SUBTLE, self.accent, 0.62)
             fg = TEXT_PRIMARY
         else:
             bg = BG_CARD_ALT
             border = BORDER_SUBTLE
             fg = TEXT_SECONDARY
 
-        pygame.draw.rect(surface, bg, self.rect, border_radius=8)
-        pygame.draw.rect(surface, border, self.rect, width=1 if not self.active else 2, border_radius=8)
+        pygame.draw.rect(surface, bg, self.rect, border_radius=9)
+        if self.active and self.rect.width > 18:
+            sheen = lerp_color(self.accent, (255, 255, 255), 0.48)
+            pygame.draw.line(
+                surface,
+                sheen,
+                (self.rect.x + 9, self.rect.y + 1),
+                (self.rect.right - 9, self.rect.y + 1),
+                1,
+            )
+        pygame.draw.rect(surface, border, self.rect, width=1 if not self.active else 2, border_radius=9)
         draw_text(
             surface,
             self.label,
